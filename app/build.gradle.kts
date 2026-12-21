@@ -23,8 +23,8 @@ android {
         applicationId = "com.vaultscope.client"
         minSdk = 30
         targetSdk = 37
-        versionCode = 200
-        versionName = "2.0.0"
+        versionCode = 211
+        versionName = "2.1.1"
     }
 
     signingConfigs {
