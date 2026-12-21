@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vaultscope.client.core.Api
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.ocdCreateGroup
 import com.vaultscope.client.core.ocdCreateNode
 import com.vaultscope.client.core.ocdDeleteGroup
@@ -71,13 +71,15 @@ import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
 import com.vaultscope.client.features.services.PowerButtons
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 // MARK: - Groups
 
 private val OcdGroup.subtitle: String
     get() {
         val count = serviceIds.size
-        val apps = if (count == 1) "1 app" else "$count apps"
+        val apps = if (count == 1) tr(R.string.n1_app) else tr(R.string.x_apps, count)
         return targetNodeName?.let { "$apps · $it" } ?: apps
     }
 
@@ -91,19 +93,19 @@ fun OcdGroupsScreen() {
     LaunchedEffect(groups) { Changes.ocd.collect { groups.load() } }
 
     PaneScaffold(
-        title = "Groups",
+        title = tr(R.string.groups),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.push(Screen.CreateGroup) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("New group") },
+                text = { Text(tr(R.string.new_group)) },
             )
         },
     ) { padding ->
         LoadableList(
             groups, padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Layers, "No groups", "Groups let apps share a private network and be controlled together.") },
+            empty = { EmptyState(Icons.Outlined.Layers, tr(R.string.no_groups), tr(R.string.groups_let_apps_share_a_private)) },
         ) { list ->
             section(null, key = "groups") {
                 list.forEach { group ->
@@ -115,7 +117,7 @@ fun OcdGroupsScreen() {
                                 if (actions.busy == group.id) {
                                     CircularProgressIndicator(Modifier.padding(12.dp))
                                 } else {
-                                    RowMenu(listOf(MenuEntry("Delete", Icons.Outlined.Delete, destructive = true) { pendingDelete = group }))
+                                    RowMenu(listOf(MenuEntry(tr(R.string.delete), Icons.Outlined.Delete, destructive = true) { pendingDelete = group }))
                                 }
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -128,11 +130,11 @@ fun OcdGroupsScreen() {
 
     pendingDelete?.let { group ->
         ConfirmDialog(
-            title = "Delete ${group.name}?",
-            text = "Apps in the group keep running but are removed from it.",
-            confirmLabel = "Delete",
+            title = tr(R.string.delete_x, group.name),
+            text = tr(R.string.apps_in_the_group_keep_running),
+            confirmLabel = tr(R.string.delete),
             onConfirm = {
-                actions.run(group.id, success = "Group deleted", onSuccess = { Changes.ocd.tryEmit(Unit) }) { Api.ocdDeleteGroup(group.id) }
+                actions.run(group.id, success = tr(R.string.group_deleted), onSuccess = { Changes.ocd.tryEmit(Unit) }) { Api.ocdDeleteGroup(group.id) }
             },
             onDismiss = { pendingDelete = null },
         )
@@ -146,19 +148,19 @@ fun OcdGroupDetailScreen(id: String) {
     val actions = rememberActions()
     var renaming by remember { mutableStateOf(false) }
 
-    PaneScaffold(group?.name ?: "Group") { padding ->
+    PaneScaffold(group?.name ?: tr(R.string.group)) { padding ->
         LoadableList(groups, padding) { _ ->
             if (group == null) {
-                item { EmptyState(Icons.Outlined.Layers, "Group not found", "It may have been deleted.") }
+                item { EmptyState(Icons.Outlined.Layers, tr(R.string.group_not_found), tr(R.string.it_may_have_been_deleted)) }
                 return@LoadableList
             }
             section(null, key = "info") {
-                item { ValueRow("Name", group.name) }
-                if (group.description.isNotEmpty()) item { ValueRow("Description", group.description) }
-                item { ValueRow("Apps", group.serviceIds.size.toString()) }
-                group.targetNodeName?.let { node -> item { ValueRow("Runs on", node) } }
+                item { ValueRow(tr(R.string.name), group.name) }
+                if (group.description.isNotEmpty()) item { ValueRow(tr(R.string.description), group.description) }
+                item { ValueRow(tr(R.string.apps), group.serviceIds.size.toString()) }
+                group.targetNodeName?.let { node -> item { ValueRow(tr(R.string.runs_on), node) } }
             }
-            section("Power", footer = "Power actions apply to every app in the group.") {
+            section(tr(R.string.power), footer = tr(R.string.power_actions_apply_to_every_app)) {
                 item {
                     val busy = PowerAction.entries.firstOrNull { actions.busy == it.name }
                     PowerButtons(
@@ -171,18 +173,18 @@ fun OcdGroupDetailScreen(id: String) {
                 }
             }
             section(null, key = "rename") {
-                item { ActionRow("Rename", Icons.Outlined.Edit, enabled = !actions.isBusy) { renaming = true } }
+                item { ActionRow(tr(R.string.rename), Icons.Outlined.Edit, enabled = !actions.isBusy) { renaming = true } }
             }
         }
     }
 
     if (renaming && group != null) {
         TextInputDialog(
-            title = "Rename group",
-            label = "Name",
+            title = tr(R.string.rename_group),
+            label = tr(R.string.name),
             initial = group.name,
             onConfirm = { name ->
-                actions.run(success = "Renamed", onSuccess = { groups.load(); Changes.ocd.tryEmit(Unit) }) {
+                actions.run(success = tr(R.string.renamed), onSuccess = { groups.load(); Changes.ocd.tryEmit(Unit) }) {
                     Api.ocdUpdateGroup(group.id, name, group.description)
                 }
             },
@@ -201,26 +203,26 @@ fun CreateGroupScreen() {
     var nodeId by rememberSaveable { mutableStateOf<String?>(null) }
 
     FormScaffold(
-        title = "New group",
-        confirmLabel = "Create",
+        title = tr(R.string.new_group),
+        confirmLabel = tr(R.string.create),
         canConfirm = name.isNotBlank(),
         busy = actions.isBusy,
         onConfirm = {
-            actions.run(success = "Group created", onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
+            actions.run(success = tr(R.string.group_created), onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
                 Api.ocdCreateGroup(name.trim(), description.trim(), nodeId)
             }
         },
     ) {
-        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(description, { description = it }, label = { Text("Description (optional)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(tr(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(description, { description = it }, label = { Text(tr(R.string.description_optional)) }, modifier = Modifier.fillMaxWidth())
         val list = nodes.value.orEmpty()
         if (list.isNotEmpty()) {
-            Text("Run on", style = MaterialTheme.typography.titleSmall)
+            Text(tr(R.string.run_on), style = MaterialTheme.typography.titleSmall)
             Column {
                 NodeChoice("VaultScope", selected = nodeId == null) { nodeId = null }
                 list.forEach { node -> NodeChoice(node.name, selected = nodeId == node.id) { nodeId = node.id } }
             }
-            FormNote("Choose one of your own servers, or leave it on VaultScope hosting.")
+            FormNote(tr(R.string.choose_one_of_your_own_servers))
         }
     }
 }
@@ -253,28 +255,28 @@ fun OcdNodesScreen() {
     LaunchedEffect(nodes) { Changes.ocd.collect { nodes.load() } }
 
     PaneScaffold(
-        title = "Nodes",
+        title = tr(R.string.nodes),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.push(Screen.AddNode) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Add node") },
+                text = { Text(tr(R.string.add_node)) },
             )
         },
     ) { padding ->
         LoadableList(
             nodes, padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.AccountTree, "No nodes", "Connect your own server over SSH to run apps on it.") },
+            empty = { EmptyState(Icons.Outlined.AccountTree, tr(R.string.no_nodes), tr(R.string.connect_your_own_server_over_ssh)) },
         ) { list ->
-            section(null, key = "nodes", footer = "Verify a node to check its SSH connection and Docker.") {
+            section(null, key = "nodes", footer = tr(R.string.verify_a_node_to_check_its)) {
                 list.forEach { node ->
                     item(key = node.id) {
                         ListItem(
                             supportingContent = {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        StatusLabel(node.status.humanized, if (node.isVerified) Tone.Good else Tone.Warning)
+                                        StatusLabel(node.status.displayText, if (node.isVerified) Tone.Good else Tone.Warning)
                                         Text("· ${node.hostIp}:${node.sshPort}")
                                     }
                                     node.dockerVersion?.let { Text("Docker $it", style = MaterialTheme.typography.bodySmall) }
@@ -286,10 +288,10 @@ fun OcdNodesScreen() {
                                 } else {
                                     RowMenu(
                                         listOf(
-                                            MenuEntry("Verify connection", Icons.Outlined.Verified) {
-                                                actions.run(node.id, success = "Node verified", onSuccess = { nodes.load() }) { Api.ocdVerifyNode(node.id) }
+                                            MenuEntry(tr(R.string.verify_connection), Icons.Outlined.Verified) {
+                                                actions.run(node.id, success = tr(R.string.node_verified), onSuccess = { nodes.load() }) { Api.ocdVerifyNode(node.id) }
                                             },
-                                            MenuEntry("Remove", Icons.Outlined.Delete, destructive = true) { pendingDelete = node },
+                                            MenuEntry(tr(R.string.remove), Icons.Outlined.Delete, destructive = true) { pendingDelete = node },
                                         ),
                                     )
                                 }
@@ -304,10 +306,10 @@ fun OcdNodesScreen() {
 
     pendingDelete?.let { node ->
         ConfirmDialog(
-            title = "Remove ${node.name}?",
-            text = "VaultScope forgets this server's connection details. Nothing is deleted on the server itself.",
-            confirmLabel = "Remove",
-            onConfirm = { actions.run(node.id, success = "Node removed", onSuccess = { nodes.load() }) { Api.ocdDeleteNode(node.id) } },
+            title = tr(R.string.remove_x, node.name),
+            text = tr(R.string.vaultscope_forgets_this_server_s_connection),
+            confirmLabel = tr(R.string.remove),
+            onConfirm = { actions.run(node.id, success = tr(R.string.node_removed), onSuccess = { nodes.load() }) { Api.ocdDeleteNode(node.id) } },
             onDismiss = { pendingDelete = null },
         )
     }
@@ -326,20 +328,20 @@ fun AddNodeScreen() {
     val canAdd = name.isNotBlank() && host.isNotBlank() && user.isNotBlank() && key.isNotBlank() && port.trim().toIntOrNull() != null
 
     FormScaffold(
-        title = "Add node",
-        confirmLabel = "Add",
+        title = tr(R.string.add_node),
+        confirmLabel = tr(R.string.add),
         canConfirm = canAdd,
         busy = actions.isBusy,
         onConfirm = {
-            actions.run(success = "Node added", onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
+            actions.run(success = tr(R.string.node_added), onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
                 Api.ocdCreateNode(name.trim(), host.trim(), port.trim().toInt(), user.trim(), key)
             }
         },
     ) {
-        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(tr(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
             host, { host = it },
-            label = { Text("Host or IP address") },
+            label = { Text(tr(R.string.host_or_ip_address)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
@@ -347,14 +349,14 @@ fun AddNodeScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 port, { value -> port = value.filter(Char::isDigit) },
-                label = { Text("SSH port") },
+                label = { Text(tr(R.string.ssh_port)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
                 user, { user = it },
-                label = { Text("SSH user") },
+                label = { Text(tr(R.string.ssh_user)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 modifier = Modifier.weight(2f),
@@ -362,11 +364,11 @@ fun AddNodeScreen() {
         }
         OutlinedTextField(
             key, { key = it },
-            label = { Text("Private key") },
+            label = { Text(tr(R.string.private_key)) },
             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
             modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
         )
-        FormNote("Paste an OpenSSH private key for a user that can run Docker. It's stored encrypted and used only to manage this node.")
+        FormNote(tr(R.string.paste_an_openssh_private_key_for))
     }
 }

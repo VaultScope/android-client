@@ -33,6 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** State and actions for one service's screen. Shared by every kind of service. */
 @Stable
@@ -106,36 +108,36 @@ class ServiceController(
         }
     }
 
-    fun rename(name: String) = run("Renamed") {
+    fun rename(name: String) = run(tr(R.string.renamed)) {
         Api.rename(service.id, name)
         service = service.copy(name = name)
         Changes.services.tryEmit(Unit)
     }
 
-    fun cancel(immediately: Boolean) = run(if (immediately) "Service cancelled" else "Service will end at the end of the billing period") {
+    fun cancel(immediately: Boolean) = run(if (immediately) tr(R.string.service_cancelled) else tr(R.string.service_will_end_at_the_end)) {
         Api.cancel(service.id, immediately)
         refresh()
         Changes.services.tryEmit(Unit)
     }
 
-    fun uncancel() = run("Cancellation withdrawn") {
+    fun uncancel() = run(tr(R.string.cancellation_withdrawn)) {
         Api.uncancel(service.id)
         refresh()
         Changes.services.tryEmit(Unit)
     }
 
-    fun delete() = run("Service deleted") {
+    fun delete() = run(tr(R.string.service_deleted)) {
         Api.deleteService(service.id)
         Changes.services.tryEmit(Unit)
         deleted = true
     }
 
-    fun reinstall(os: String) = run("Reinstall started") {
+    fun reinstall(os: String) = run(tr(R.string.reinstall_started)) {
         Api.reinstall(service.id, os)
         scheduleFollowUp()
     }
 
-    fun reinstallContainer() = run("Reinstall started") {
+    fun reinstallContainer() = run(tr(R.string.reinstall_started)) {
         Api.ocdReinstall(service.id)
         scheduleFollowUp()
     }

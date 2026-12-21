@@ -54,6 +54,8 @@ import com.vaultscope.client.ui.Messenger
 import com.vaultscope.client.ui.LocalPendingScreen
 import com.vaultscope.client.ui.PendingScreen
 import kotlinx.coroutines.launch
+import com.vaultscope.client.core.tr
+import androidx.annotation.StringRes
 
 @Composable
 fun Root(state: AppState) {
@@ -93,10 +95,10 @@ private fun LockScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         ) {
             VaultMark(Modifier.height(56.dp))
-            Text("VaultScope is locked", style = MaterialTheme.typography.titleLarge)
+            Text(tr(R.string.vaultscope_is_locked), style = MaterialTheme.typography.titleLarge)
             Button(onClick = { scope.launch { state.unlock() } }) {
                 Icon(Icons.Outlined.LockOpen, contentDescription = null)
-                Text("Unlock", Modifier.padding(start = 8.dp))
+                Text(tr(R.string.unlock), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -113,11 +115,13 @@ fun VaultMark(modifier: Modifier = Modifier) {
     )
 }
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    Home("Home", Icons.Outlined.Home),
-    Services("Services", Icons.Outlined.Dns),
-    Support("Support", Icons.Outlined.SupportAgent),
-    Account("Account", Icons.Outlined.AccountCircle),
+private enum class Tab(@StringRes private val labelRes: Int, val icon: ImageVector) {
+    Home(R.string.home, Icons.Outlined.Home),
+    Services(R.string.services, Icons.Outlined.Dns),
+    Support(R.string.support, Icons.Outlined.SupportAgent),
+    Account(R.string.account, Icons.Outlined.AccountCircle);
+
+    val label: String get() = tr(labelRes)
 }
 
 /**

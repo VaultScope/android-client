@@ -24,7 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import com.vaultscope.client.app.LocalAppState
 import com.vaultscope.client.core.Api
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.ocdDomains
 import com.vaultscope.client.core.ports
 import com.vaultscope.client.features.services.ServiceController
@@ -48,6 +48,8 @@ import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** OCD apps and game servers. */
 @Composable
@@ -76,9 +78,9 @@ fun ContainerDetail(c: ServiceController) {
             serviceInfoSection(service, app.product(service))
 
             if (runtime != null && (runtime.isConfigured || runtime.state != null)) {
-                section("Container") {
+                section(tr(R.string.container)) {
                     item {
-                        LabeledRow("State") {
+                        LabeledRow(tr(R.string.state)) {
                             StatusLabel(
                                 runtime.stateTitle,
                                 when {
@@ -90,7 +92,7 @@ fun ContainerDetail(c: ServiceController) {
                         }
                     }
                     if (runtime.isSuspended) {
-                        item { Footnote("Suspended by the host. Contact support.", color = MaterialTheme.colorScheme.error) }
+                        item { Footnote(tr(R.string.suspended_by_the_host_contact_support), color = MaterialTheme.colorScheme.error) }
                     }
                 }
             }
@@ -98,24 +100,24 @@ fun ContainerDetail(c: ServiceController) {
             if (isGame) {
                 val list = ports.value.orEmpty()
                 if (list.isNotEmpty()) {
-                    section("Connect") {
+                    section(tr(R.string.connect)) {
                         items(list, key = { "${it.ip}:${it.port}:${it.role}" }) { port ->
-                            ValueRow(if (port.isPrimary) "Game address" else port.role.humanized, "${port.ip}:${port.port}", monospace = true)
+                            ValueRow(if (port.isPrimary) tr(R.string.game_address) else port.role.displayText, "${port.ip}:${port.port}", monospace = true)
                         }
                     }
                 }
             } else {
                 val list = domains.value?.domains.orEmpty()
                 if (list.isNotEmpty()) {
-                    section("Addresses") {
+                    section(tr(R.string.addresses)) {
                         items(list, key = { it.id }) { domain ->
                             if (domain.dnsVerified) {
                                 ActionRow(
                                     domain.domain,
-                                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open") },
+                                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = tr(R.string.open_link)) },
                                 ) { uri.openUri("https://${domain.domain}") }
                             } else {
-                                ActionRow(domain.domain, supporting = "Pending DNS", enabled = false) {}
+                                ActionRow(domain.domain, supporting = tr(R.string.pending_dns), enabled = false) {}
                             }
                         }
                     }
@@ -130,22 +132,22 @@ fun ContainerDetail(c: ServiceController) {
                     onAction = c::power,
                 )
 
-                section("Manage", key = "ocd-manage") {
-                    item { ActionRow(if (isGame) "Server addresses" else "Domains", Icons.Outlined.Language) { nav.push(Screen.OcdDomains(service.id, isGame)) } }
-                    item { ActionRow("Environment variables", Icons.Outlined.Tune) { nav.push(Screen.OcdEnvironment(service.id)) } }
-                    item { ActionRow("Compose file", Icons.Outlined.Description) { nav.push(Screen.OcdCompose(service.id)) } }
-                    item { ActionRow("Databases", Icons.Outlined.Storage) { nav.push(Screen.OcdDatabases(service.id)) } }
-                    item { ActionRow("Logs", Icons.AutoMirrored.Outlined.Notes) { nav.push(Screen.OcdLogs(service.id)) } }
-                    item { ActionRow("Version and updates", Icons.Outlined.SystemUpdate) { nav.push(Screen.OcdUpdates(service.id)) } }
-                    item { ActionRow("Group", Icons.Outlined.Layers) { nav.push(Screen.OcdGroupPicker(service.id)) } }
-                    item { ActionRow("Export", Icons.Outlined.Unarchive) { nav.push(Screen.OcdExport(service.id)) } }
+                section(tr(R.string.manage), key = "ocd-manage") {
+                    item { ActionRow(if (isGame) tr(R.string.server_addresses) else tr(R.string.domains), Icons.Outlined.Language) { nav.push(Screen.OcdDomains(service.id, isGame)) } }
+                    item { ActionRow(tr(R.string.environment_variables), Icons.Outlined.Tune) { nav.push(Screen.OcdEnvironment(service.id)) } }
+                    item { ActionRow(tr(R.string.compose_file), Icons.Outlined.Description) { nav.push(Screen.OcdCompose(service.id)) } }
+                    item { ActionRow(tr(R.string.databases), Icons.Outlined.Storage) { nav.push(Screen.OcdDatabases(service.id)) } }
+                    item { ActionRow(tr(R.string.logs), Icons.AutoMirrored.Outlined.Notes) { nav.push(Screen.OcdLogs(service.id)) } }
+                    item { ActionRow(tr(R.string.version_and_updates), Icons.Outlined.SystemUpdate) { nav.push(Screen.OcdUpdates(service.id)) } }
+                    item { ActionRow(tr(R.string.group), Icons.Outlined.Layers) { nav.push(Screen.OcdGroupPicker(service.id)) } }
+                    item { ActionRow(tr(R.string.export), Icons.Outlined.Unarchive) { nav.push(Screen.OcdExport(service.id)) } }
                 }
 
-                section(null, key = "ocd-panel", footer = "Reinstalling resets the container to a fresh install. Files outside persistent volumes are lost.") {
-                    item { ActionRow("Open in OCD Panel", Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(panelUrl(runtime)) } }
+                section(null, key = "ocd-panel", footer = tr(R.string.reinstalling_resets_the_container_to_a)) {
+                    item { ActionRow(tr(R.string.open_in_ocd_panel), Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(panelUrl(runtime)) } }
                     item {
                         ActionRow(
-                            "Reinstall container…",
+                            tr(R.string.reinstall_container),
                             Icons.Outlined.SettingsBackupRestore,
                             destructive = true,
                             enabled = !c.isWorking,
@@ -160,9 +162,9 @@ fun ContainerDetail(c: ServiceController) {
 
     if (showReinstall) {
         ConfirmDialog(
-            title = "Reinstall container?",
-            text = "The container is rebuilt from its template.",
-            confirmLabel = "Reinstall",
+            title = tr(R.string.reinstall_container_2),
+            text = tr(R.string.the_container_is_rebuilt_from_its),
+            confirmLabel = tr(R.string.reinstall),
             onConfirm = c::reinstallContainer,
             onDismiss = { showReinstall = false },
         )

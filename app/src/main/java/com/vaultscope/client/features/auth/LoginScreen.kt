@@ -54,6 +54,9 @@ import com.vaultscope.client.core.rethrowIfCancelled
 import com.vaultscope.client.core.userMessage
 import com.vaultscope.client.ui.PasswordField
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
+import com.vaultscope.client.core.websiteUrl
 
 @Composable
 fun LoginScreen() {
@@ -108,7 +111,7 @@ fun LoginScreen() {
             VaultMark(Modifier.height(56.dp))
             Text("VaultScope", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Sign in to manage your services.",
+                tr(R.string.sign_in_to_manage_your_services),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -117,7 +120,7 @@ fun LoginScreen() {
             OutlinedTextField(
                 value = identifier,
                 onValueChange = { identifier = it },
-                label = { Text("Email or username") },
+                label = { Text(tr(R.string.email_or_username)) },
                 singleLine = true,
                 enabled = !needsCode,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -126,7 +129,7 @@ fun LoginScreen() {
             )
             PasswordField(
                 state = passwordState,
-                label = "Password",
+                label = tr(R.string.password),
                 enabled = !needsCode,
                 imeAction = ImeAction.Go,
                 onSubmit = ::submit,
@@ -137,8 +140,8 @@ fun LoginScreen() {
                 OutlinedTextField(
                     value = code,
                     onValueChange = { code = it },
-                    label = { Text("Authentication code") },
-                    supportingText = { Text("The 6-digit code from your authenticator app, or a recovery code.") },
+                    label = { Text(tr(R.string.authentication_code)) },
+                    supportingText = { Text(tr(R.string.the_6_digit_code_from_your)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { submit() }),
@@ -154,7 +157,7 @@ fun LoginScreen() {
                 if (working) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text(if (needsCode) "Verify" else "Sign in")
+                    Text(if (needsCode) tr(R.string.verify) else tr(R.string.sign_in))
                 }
             }
 
@@ -163,11 +166,11 @@ fun LoginScreen() {
                     needsCode = false
                     code = ""
                     passwordState.clearText()
-                }) { Text("Use a different account") }
+                }) { Text(tr(R.string.use_a_different_account)) }
             } else {
-                TextButton(onClick = { showForgot = true }) { Text("Forgot password?") }
+                TextButton(onClick = { showForgot = true }) { Text(tr(R.string.forgot_password)) }
             }
-            TextButton(onClick = { uri.openUri("https://vaultscope.de/register") }) { Text("Create an account") }
+            TextButton(onClick = { uri.openUri(websiteUrl("/register")) }) { Text(tr(R.string.create_an_account)) }
         }
     }
 
@@ -186,17 +189,17 @@ private fun ForgotPasswordDialog(prefilled: String, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (sent) "Check your email" else "Reset password") },
+        title = { Text(if (sent) tr(R.string.check_your_email) else tr(R.string.reset_password)) },
         text = {
             if (sent) {
-                Text("If an account exists for $email, we've sent a link to reset your password.")
+                Text(tr(R.string.if_an_account_exists_for_x, email))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Enter your account email and we'll send you a reset link.")
+                    Text(tr(R.string.enter_your_account_email_and_we))
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("Email") },
+                        label = { Text(tr(R.string.email)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     )
@@ -206,7 +209,7 @@ private fun ForgotPasswordDialog(prefilled: String, onDismiss: () -> Unit) {
         },
         confirmButton = {
             if (sent) {
-                TextButton(onClick = onDismiss) { Text("Done") }
+                TextButton(onClick = onDismiss) { Text(tr(R.string.done)) }
             } else {
                 TextButton(
                     enabled = "@" in email && !working,
@@ -224,9 +227,9 @@ private fun ForgotPasswordDialog(prefilled: String, onDismiss: () -> Unit) {
                             }
                         }
                     },
-                ) { Text("Send link") }
+                ) { Text(tr(R.string.send_link)) }
             }
         },
-        dismissButton = if (sent) null else ({ TextButton(onClick = onDismiss) { Text("Cancel") } }),
+        dismissButton = if (sent) null else ({ TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } }),
     )
 }

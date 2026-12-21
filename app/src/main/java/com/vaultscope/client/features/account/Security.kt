@@ -78,6 +78,8 @@ import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.rememberShare
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 @Composable
 fun SecurityScreen() {
@@ -89,39 +91,39 @@ fun SecurityScreen() {
     var disablingMfa by remember { mutableStateOf(false) }
     val mfaOn = app.profile?.twoFactorEnabled == true
 
-    PaneScaffold("Security") { padding ->
+    PaneScaffold(tr(R.string.security)) { padding ->
         RefreshableList(padding, onRefresh = { passkeys.load(); app.refreshProfile() }) {
             section(null, key = "password") {
-                item { ActionRow("Change password", Icons.Outlined.Key) { nav.push(Screen.ChangePassword) } }
+                item { ActionRow(tr(R.string.change_password), Icons.Outlined.Key) { nav.push(Screen.ChangePassword) } }
             }
-            section("Two-factor authentication", key = "mfa", footer = "Adds a one-time code from an authenticator app to every sign-in.") {
-                item { LabeledRow("Status") { StatusLabel(if (mfaOn) "On" else "Off", if (mfaOn) Tone.Good else Tone.Neutral) } }
+            section(tr(R.string.two_factor_authentication), key = "mfa", footer = tr(R.string.adds_a_one_time_code_from)) {
+                item { LabeledRow(tr(R.string.status)) { StatusLabel(if (mfaOn) tr(R.string.on) else tr(R.string.off), if (mfaOn) Tone.Good else Tone.Neutral) } }
                 item {
                     if (mfaOn) {
-                        ActionRow("Turn off two-factor…", destructive = true) { disablingMfa = true }
+                        ActionRow(tr(R.string.turn_off_two_factor), destructive = true) { disablingMfa = true }
                     } else {
-                        ActionRow("Set up two-factor", Icons.Outlined.PhonelinkLock) { nav.push(Screen.MfaSetup) }
+                        ActionRow(tr(R.string.set_up_two_factor), Icons.Outlined.PhonelinkLock) { nav.push(Screen.MfaSetup) }
                     }
                 }
             }
-            section("Passkeys", key = "passkeys", footer = "Add new passkeys from vaultscope.de in your browser. You can remove them here.") {
+            section(tr(R.string.passkeys), key = "passkeys", footer = tr(R.string.add_new_passkeys_from_vaultscope_de)) {
                 val list = passkeys.value
                 when {
                     list == null && passkeys.error != null -> item { Footnote(passkeys.error!!, color = MaterialTheme.colorScheme.error) }
                     list == null -> item { CircularProgressIndicator(Modifier.padding(16.dp)) }
-                    list.isEmpty() -> item { Footnote("No passkeys yet") }
+                    list.isEmpty() -> item { Footnote(tr(R.string.no_passkeys_yet)) }
                     else -> list.forEach { passkey ->
                         item(key = passkey.id) {
                             ListItem(
                                 supportingContent = {
-                                    val detail = passkey.lastUsedAt?.let { "Last used ${it.relative}" } ?: passkey.createdAt?.let { "Added ${it.shortDate}" }
+                                    val detail = passkey.lastUsedAt?.let { tr(R.string.last_used_x, it.relative) } ?: passkey.createdAt?.let { tr(R.string.added_x, it.shortDate) }
                                     detail?.let { Text(it) }
                                 },
                                 trailingContent = {
                                     if (actions.busy == passkey.id) {
                                         CircularProgressIndicator(Modifier.padding(12.dp))
                                     } else {
-                                        RowMenu(listOf(MenuEntry("Remove", Icons.Outlined.Delete, destructive = true) { pendingPasskey = passkey }))
+                                        RowMenu(listOf(MenuEntry(tr(R.string.remove), Icons.Outlined.Delete, destructive = true) { pendingPasskey = passkey }))
                                     }
                                 },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -130,18 +132,18 @@ fun SecurityScreen() {
                     }
                 }
             }
-            section(null, key = "sftp", footer = "The SFTP password for the files of your apps and game servers.") {
-                item { ActionRow("App file access password", Icons.Outlined.FolderShared) { nav.push(Screen.SftpPassword) } }
+            section(null, key = "sftp", footer = tr(R.string.the_sftp_password_for_the_files)) {
+                item { ActionRow(tr(R.string.app_file_access_password), Icons.Outlined.FolderShared) { nav.push(Screen.SftpPassword) } }
             }
         }
     }
 
     pendingPasskey?.let { passkey ->
         ConfirmDialog(
-            title = "Remove ${passkey.name}?",
-            text = "You can no longer sign in with this passkey.",
-            confirmLabel = "Remove",
-            onConfirm = { actions.run(passkey.id, success = "Passkey removed", onSuccess = { passkeys.load() }) { Api.deletePasskey(passkey.id) } },
+            title = tr(R.string.remove_x, passkey.name),
+            text = tr(R.string.you_can_no_longer_sign_in),
+            confirmLabel = tr(R.string.remove),
+            onConfirm = { actions.run(passkey.id, success = tr(R.string.passkey_removed), onSuccess = { passkeys.load() }) { Api.deletePasskey(passkey.id) } },
             onDismiss = { pendingPasskey = null },
         )
     }
@@ -157,7 +159,7 @@ private fun SignedOutDialog(title: String, text: String) {
         onDismissRequest = {},
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = { scope.launch { app.signOut() } }) { Text("Sign in again") } },
+        confirmButton = { TextButton(onClick = { scope.launch { app.signOut() } }) { Text(tr(R.string.sign_in_again)) } },
     )
 }
 
@@ -172,21 +174,21 @@ fun ChangePasswordScreen() {
     val canSave = current.text.isNotEmpty() && new.text.isNotEmpty() && new.text.toString() == confirm.text.toString()
 
     FormScaffold(
-        title = "Change password",
-        confirmLabel = "Save",
+        title = tr(R.string.change_password),
+        confirmLabel = tr(R.string.save),
         canConfirm = canSave,
         busy = actions.isBusy,
         onConfirm = {
             actions.run(onSuccess = { changed = true }) { Api.changePassword(current.text.toString(), new.text.toString()) }
         },
     ) {
-        PasswordField(current, "Current password", imeAction = ImeAction.Next)
-        PasswordField(new, "New password", imeAction = ImeAction.Next)
-        PasswordField(confirm, "Confirm new password", supportingText = if (mismatch) "The passwords don't match." else null)
-        FormNote("For security, changing your password signs you out everywhere, including this device.")
+        PasswordField(current, tr(R.string.current_password), imeAction = ImeAction.Next)
+        PasswordField(new, tr(R.string.new_password), imeAction = ImeAction.Next)
+        PasswordField(confirm, tr(R.string.confirm_new_password), supportingText = if (mismatch) tr(R.string.the_passwords_don_t_match) else null)
+        FormNote(tr(R.string.for_security_changing_your_password_signs))
     }
 
-    if (changed) SignedOutDialog("Password changed", "Sign in with your new password to continue.")
+    if (changed) SignedOutDialog(tr(R.string.password_changed), tr(R.string.sign_in_with_your_new_password))
 }
 
 @Composable
@@ -204,11 +206,11 @@ fun MfaSetupScreen() {
     val codes = recoveryCodes
     if (codes != null) {
         // Two-factor is on; the session is no longer valid, so leaving this screen means signing in again.
-        PaneScaffold("Recovery codes") { padding ->
+        PaneScaffold(tr(R.string.recovery_codes)) { padding ->
             StaticList(padding) {
                 section(
                     null, key = "codes",
-                    footer = "Two-factor is on. Save these one-time codes somewhere safe. Each one signs you in if you lose your authenticator. They won't be shown again.",
+                    footer = tr(R.string.two_factor_is_on_save_these),
                 ) {
                     item {
                         SelectionContainer {
@@ -216,10 +218,10 @@ fun MfaSetupScreen() {
                         }
                     }
                 }
-                section(null, key = "done", footer = "For security, you'll be signed out and asked for a code the next time you sign in.") {
-                    item { ActionRow("Save or share codes", Icons.Outlined.Share) { share(codes.joinToString("\n"), "VaultScope recovery codes") } }
+                section(null, key = "done", footer = tr(R.string.for_security_you_ll_be_signed)) {
+                    item { ActionRow(tr(R.string.save_or_share_codes), Icons.Outlined.Share) { share(codes.joinToString("\n"), tr(R.string.vaultscope_recovery_codes)) } }
                     item {
-                        Button(onClick = { scope.launch { app.signOut() } }, modifier = Modifier.padding(16.dp)) { Text("Done, sign in again") }
+                        Button(onClick = { scope.launch { app.signOut() } }, modifier = Modifier.padding(16.dp)) { Text(tr(R.string.done_sign_in_again)) }
                     }
                 }
             }
@@ -227,36 +229,36 @@ fun MfaSetupScreen() {
         return
     }
 
-    PaneScaffold("Two-factor setup") { padding ->
+    PaneScaffold(tr(R.string.two_factor_setup)) { padding ->
         LoadableList(setup, padding) { info ->
-                section("1. Add VaultScope", footer = "Open the link to add the account to your authenticator, or copy the setup key and enter it manually.") {
+                section(tr(R.string.n1_add_vaultscope), footer = tr(R.string.open_the_link_to_add_the)) {
                     if (info.url.isNotEmpty()) {
                         item {
-                            ActionRow("Open in authenticator app", Icons.AutoMirrored.Outlined.OpenInNew) {
+                            ActionRow(tr(R.string.open_in_authenticator_app), Icons.AutoMirrored.Outlined.OpenInNew) {
                                 try {
                                     uri.openUri(info.url)
                                 } catch (e: IllegalArgumentException) {
-                                    messenger.show("No authenticator app is installed. Copy the setup key instead.")
+                                    messenger.show(tr(R.string.no_authenticator_app_is_installed_copy))
                                 }
                             }
                         }
                     }
-                    item { ValueRow("Setup key", info.secret, monospace = true, sensitive = true) }
+                    item { ValueRow(tr(R.string.setup_key), info.secret, monospace = true, sensitive = true) }
                 }
-                section("2. Confirm") {
+                section(tr(R.string.n2_confirm)) {
                     item {
                         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedTextField(
                                 value = code,
                                 onValueChange = { value -> code = value.filter(Char::isDigit).take(6) },
-                                label = { Text("6-digit code") },
+                                label = { Text(tr(R.string.n6_digit_code)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Button(enabled = code.length == 6 && !actions.isBusy, onClick = {
                                 actions.run { recoveryCodes = Api.mfaEnable(code) }
-                            }) { Text("Turn on") }
+                            }) { Text(tr(R.string.turn_on)) }
                         }
                     }
                 }
@@ -273,32 +275,32 @@ private fun DisableMfaDialog(onDismiss: () -> Unit) {
     var done by remember { mutableStateOf(false) }
 
     if (done) {
-        SignedOutDialog("Two-factor turned off", "For security, you've been signed out. Sign in again to continue.")
+        SignedOutDialog(tr(R.string.two_factor_turned_off), tr(R.string.for_security_you_ve_been_signed))
         return
     }
     val canSubmit = (if (usePassword) password.text.isNotEmpty() else code.isNotBlank()) && !actions.isBusy
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Turn off two-factor") },
+        title = { Text(tr(R.string.turn_off_two_factor_2)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(!usePassword, { usePassword = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Code") }
-                    SegmentedButton(usePassword, { usePassword = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Password") }
+                    SegmentedButton(!usePassword, { usePassword = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(tr(R.string.code)) }
+                    SegmentedButton(usePassword, { usePassword = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(tr(R.string.password)) }
                 }
                 if (usePassword) {
-                    PasswordField(password, "Account password")
+                    PasswordField(password, tr(R.string.account_password))
                 } else {
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it },
-                        label = { Text("Authentication or recovery code") },
+                        label = { Text(tr(R.string.authentication_or_recovery_code)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                     )
                 }
-                Text("Turning off two-factor makes your account less secure.", style = MaterialTheme.typography.bodySmall)
+                Text(tr(R.string.turning_off_two_factor_makes_your), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
@@ -306,9 +308,9 @@ private fun DisableMfaDialog(onDismiss: () -> Unit) {
                 actions.run(onSuccess = { done = true }) {
                     Api.mfaDisable(if (usePassword) null else code.trim(), if (usePassword) password.text.toString() else null)
                 }
-            }) { Text("Turn off", color = if (canSubmit) MaterialTheme.colorScheme.error else Color.Unspecified) }
+            }) { Text(tr(R.string.turn_off), color = if (canSubmit) MaterialTheme.colorScheme.error else Color.Unspecified) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } },
     )
 }
 
@@ -320,11 +322,11 @@ fun SftpPasswordScreen() {
 
     val done = result
     if (done != null) {
-        PaneScaffold("File access password") { padding ->
+        PaneScaffold(tr(R.string.file_access_password)) { padding ->
             StaticList(padding) {
-                section(null, key = "result", footer = "This is the only time the password is shown. Save it now.") {
-                    item { ValueRow("Username", done.username, monospace = true) }
-                    item { SecretRow("Password") { done.password } }
+                section(null, key = "result", footer = tr(R.string.this_is_the_only_time_the)) {
+                    item { ValueRow(tr(R.string.username), done.username, monospace = true) }
+                    item { SecretRow(tr(R.string.password)) { done.password } }
                 }
             }
         }
@@ -332,13 +334,13 @@ fun SftpPasswordScreen() {
     }
 
     FormScaffold(
-        title = "File access password",
-        confirmLabel = "Create",
+        title = tr(R.string.file_access_password),
+        confirmLabel = tr(R.string.create),
         canConfirm = password.text.isNotEmpty(),
         busy = actions.isBusy,
-        onConfirm = { actions.run(success = "New password created") { result = Api.resetSftpPassword(password.text.toString()) } },
+        onConfirm = { actions.run(success = tr(R.string.new_password_created)) { result = Api.resetSftpPassword(password.text.toString()) } },
     ) {
-        PasswordField(password, "Account password")
-        FormNote("Confirm it's you to create a new file access password. The old one stops working.")
+        PasswordField(password, tr(R.string.account_password))
+        FormNote(tr(R.string.confirm_it_s_you_to_create))
     }
 }

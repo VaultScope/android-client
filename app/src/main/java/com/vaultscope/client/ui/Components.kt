@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import com.vaultscope.client.core.rethrowIfCancelled
 import com.vaultscope.client.core.userMessage
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 // MARK: - Status
 
@@ -118,7 +120,7 @@ fun ValueRow(label: String, value: String, monospace: Boolean = false, sensitive
     ListItem(
         onClick = {},
         onLongClick = { copy(value, sensitive) },
-        onLongClickLabel = "Copy",
+        onLongClickLabel = tr(R.string.copy),
         overlineContent = { Text(label) },
         colors = transparentColors(),
     ) {
@@ -159,7 +161,7 @@ fun SecretRow(label: String, load: suspend () -> String?) {
     ListItem(
         onClick = {},
         onLongClick = { scope.launch { fetch()?.let { copy(it, true) } } },
-        onLongClickLabel = "Copy",
+        onLongClickLabel = tr(R.string.copy),
         overlineContent = { Text(label) },
         colors = transparentColors(),
         trailingContent = {
@@ -171,13 +173,13 @@ fun SecretRow(label: String, load: suspend () -> String?) {
                 }) {
                     Icon(
                         if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        contentDescription = if (revealed) "Hide $label" else "Show $label",
+                        contentDescription = if (revealed) tr(R.string.hide_x, label) else tr(R.string.show_x, label),
                     )
                 }
             }
         },
     ) {
-        Text(if (revealed) secret ?: "Not available" else "••••••••••", fontFamily = FontFamily.Monospace)
+        Text(if (revealed) secret ?: tr(R.string.not_available) else "••••••••••", fontFamily = FontFamily.Monospace)
     }
 }
 
@@ -302,11 +304,11 @@ fun EmptyState(
 fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
         icon = Icons.Outlined.CloudOff,
-        title = "Couldn't load",
+        title = tr(R.string.couldn_t_load),
         description = message,
         modifier = modifier,
     ) {
-        FilledTonalButton(onClick = onRetry) { Text("Try again") }
+        FilledTonalButton(onClick = onRetry) { Text(tr(R.string.try_again)) }
     }
 }
 
@@ -330,7 +332,7 @@ fun ConfirmDialog(
                 Text(confirmLabel, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } },
     )
 }
 
@@ -339,7 +341,7 @@ fun TextInputDialog(
     title: String,
     label: String,
     initial: String = "",
-    confirmLabel: String = "Save",
+    confirmLabel: String = tr(R.string.save),
     message: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     onConfirm: (String) -> Unit,
@@ -364,7 +366,7 @@ fun TextInputDialog(
         confirmButton = {
             TextButton(enabled = text.isNotBlank(), onClick = { onDismiss(); onConfirm(text.trim()) }) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } },
     )
 }
 
@@ -383,7 +385,7 @@ fun rememberCopy(): (String, Boolean) -> Unit {
                 clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
             }
             scope.launch { clipboard.setClipEntry(ClipEntry(clip)) }
-            messenger.show("Copied")
+            messenger.show(tr(R.string.copied))
         }
     }
 }

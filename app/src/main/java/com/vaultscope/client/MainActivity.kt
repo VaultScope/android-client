@@ -26,6 +26,7 @@ import com.vaultscope.client.notify.AccountWatch
 import com.vaultscope.client.ui.VaultScopeTheme
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import com.vaultscope.client.core.tr
 
 /** Keeps the session state across activity recreation. */
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -109,7 +110,7 @@ class MainActivity : FragmentActivity() {
             )
             prompt.authenticate(
                 BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock VaultScope")
+                    .setTitle(tr(R.string.unlock_vaultscope))
                     .setAllowedAuthenticators(allowed)
                     .build(),
             )

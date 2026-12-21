@@ -61,7 +61,7 @@ import com.vaultscope.client.core.Api
 import com.vaultscope.client.core.ImagePreparation
 import com.vaultscope.client.core.TicketStream
 import com.vaultscope.client.core.attachmentUrl
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.reply
 import com.vaultscope.client.core.rethrowIfCancelled
 import com.vaultscope.client.core.shortDateTime
@@ -85,6 +85,8 @@ import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 private const val MAX_ATTACHMENTS = 4
 
@@ -112,13 +114,13 @@ fun TicketDetailScreen(id: String) {
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1) }
 
     PaneScaffold(
-        title = data?.ticket?.subject?.ifEmpty { null } ?: "Ticket",
+        title = data?.ticket?.subject?.ifEmpty { null } ?: tr(R.string.ticket),
         bottomBar = {
             if (data != null) {
                 if (data.ticket.isClosed) {
                     Surface(tonalElevation = 2.dp) {
                         Text(
-                            "This ticket is closed. Open a new ticket if you still need help.",
+                            tr(R.string.this_ticket_is_closed_open_a),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -149,21 +151,21 @@ fun TicketDetailScreen(id: String) {
                 LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     val ticket = data.ticket
                     section(null, key = "info") {
-                        item { LabeledRow("Status") { StatusLabel(ticket.statusTitle, ticket.tone) } }
-                        item { ValueRow("Priority", ticket.priority.humanized) }
-                        if (ticket.number.isNotEmpty()) item { ValueRow("Ticket", ticket.number, monospace = true) }
+                        item { LabeledRow(tr(R.string.status)) { StatusLabel(ticket.statusTitle, ticket.tone) } }
+                        item { ValueRow(tr(R.string.priority), ticket.priority.displayText) }
+                        if (ticket.number.isNotEmpty()) item { ValueRow(tr(R.string.ticket), ticket.number, monospace = true) }
                         data.relatedService?.let { service ->
                             item {
                                 SelectableRow(
                                     service.displayName,
                                     selected = false,
                                     onClick = { nav.push(Screen.ServiceDetail(service.id)) },
-                                    supporting = { Text("Related service") },
+                                    supporting = { Text(tr(R.string.related_service)) },
                                 )
                             }
                         }
                     }
-                    section("Conversation") {
+                    section(tr(R.string.conversation)) {
                         items(messages, key = { it.id }) { message -> MessageRow(message) }
                     }
                 }
@@ -230,7 +232,7 @@ private fun Composer(ticketId: String, onSent: (TicketMessage) -> Unit) {
                 picked.forEach { uri ->
                     val jpeg = ImagePreparation.jpeg(context.contentResolver, uri)
                     if (jpeg == null) {
-                        messenger.show("That photo couldn't be read.")
+                        messenger.show(tr(R.string.that_photo_couldn_t_be_read))
                     } else {
                         val name = "photo-${attachments.size + 1}.jpg"
                         attachments.add(Api.uploadAttachment(ticketId, name, "image/jpeg", jpeg))
@@ -259,7 +261,7 @@ private fun Composer(ticketId: String, onSent: (TicketMessage) -> Unit) {
                             selected = false,
                             onClick = { attachments.remove(attachment) },
                             label = { Text(attachment.filename) },
-                            trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = "Remove", Modifier.size(18.dp)) },
+                            trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = tr(R.string.remove), Modifier.size(18.dp)) },
                         )
                     }
                 }
@@ -272,13 +274,13 @@ private fun Composer(ticketId: String, onSent: (TicketMessage) -> Unit) {
                     if (uploading) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = "Attach photo")
+                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = tr(R.string.attach_photo))
                     }
                 }
                 OutlinedTextField(
                     value = reply,
                     onValueChange = { reply = it },
-                    placeholder = { Text("Reply") },
+                    placeholder = { Text(tr(R.string.reply)) },
                     maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f),
@@ -286,7 +288,7 @@ private fun Composer(ticketId: String, onSent: (TicketMessage) -> Unit) {
                 FilledIconButton(
                     enabled = canSend,
                     onClick = {
-                        val text = reply.trim().ifEmpty { "(image attached)" }
+                        val text = reply.trim().ifEmpty { tr(R.string.image_attached) }
                         val files = attachments.toList()
                         actions.run {
                             val message = Api.reply(ticketId, text, files)
@@ -299,7 +301,7 @@ private fun Composer(ticketId: String, onSent: (TicketMessage) -> Unit) {
                     if (actions.isBusy) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send reply")
+                        Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = tr(R.string.send_reply))
                     }
                 }
             }

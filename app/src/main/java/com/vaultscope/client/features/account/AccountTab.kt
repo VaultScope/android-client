@@ -58,12 +58,14 @@ import com.vaultscope.client.ui.color
 import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 @Composable
 fun AccountTab() {
     ListDetailTab(
         defaultSelection = Screen.Profile,
-        placeholder = { EmptyState(Icons.Outlined.AccountCircle, "Select a setting") },
+        placeholder = { EmptyState(Icons.Outlined.AccountCircle, tr(R.string.select_a_setting)) },
     ) { AccountList() }
 }
 
@@ -86,7 +88,7 @@ private fun AccountList() {
         )
     }
 
-    PaneScaffold("Account", isDetail = false) { padding ->
+    PaneScaffold(tr(R.string.account), isDetail = false) { padding ->
         RefreshableList(padding, onRefresh = app::refreshProfile) {
             app.profile?.let { profile ->
                 item(key = "profile") {
@@ -100,29 +102,29 @@ private fun AccountList() {
                 }
             }
             section(null, key = "money") {
-                item { Entry("Billing and invoices", Icons.Outlined.CreditCard, Screen.Billing) }
-                item { Entry("Activity", Icons.Outlined.History, Screen.Activity) }
+                item { Entry(tr(R.string.billing_and_invoices), Icons.Outlined.CreditCard, Screen.Billing) }
+                item { Entry(tr(R.string.activity), Icons.Outlined.History, Screen.Activity) }
             }
             section(null, key = "access") {
-                item { Entry("Security", Icons.Outlined.Security, Screen.Security) }
-                item { Entry("API keys", Icons.Outlined.Key, Screen.ApiKeys) }
-                item { Entry("Discord", Icons.Outlined.Forum, Screen.Discord) }
+                item { Entry(tr(R.string.security), Icons.Outlined.Security, Screen.Security) }
+                item { Entry(tr(R.string.api_keys), Icons.Outlined.Key, Screen.ApiKeys) }
+                item { Entry(tr(R.string.discord), Icons.Outlined.Forum, Screen.Discord) }
             }
             section(null, key = "app") {
-                item { Entry("Data and privacy", Icons.Outlined.PanTool, Screen.Privacy) }
-                item { Entry("App settings", Icons.Outlined.Settings, Screen.AppSettings) }
+                item { Entry(tr(R.string.data_and_privacy), Icons.Outlined.PanTool, Screen.Privacy) }
+                item { Entry(tr(R.string.app_settings), Icons.Outlined.Settings, Screen.AppSettings) }
             }
             section(null, key = "signout") {
-                item { ActionRow("Sign out", Icons.AutoMirrored.Outlined.Logout, destructive = true) { confirmSignOut = true } }
+                item { ActionRow(tr(R.string.sign_out), Icons.AutoMirrored.Outlined.Logout, destructive = true) { confirmSignOut = true } }
             }
         }
     }
 
     if (confirmSignOut) {
         ConfirmDialog(
-            title = "Sign out?",
+            title = tr(R.string.sign_out_2),
             text = null,
-            confirmLabel = "Sign out",
+            confirmLabel = tr(R.string.sign_out),
             onConfirm = { scope.launch { app.signOut() } },
             onDismiss = { confirmSignOut = false },
         )
@@ -167,7 +169,7 @@ fun ProfileScreen() {
     val profile = app.profile
     if (profile == null) {
         LaunchedEffect(Unit) { app.refreshProfile() }
-        PaneScaffold("Profile") { padding -> LoadingState(Modifier.padding(padding)) }
+        PaneScaffold(tr(R.string.profile)) { padding -> LoadingState(Modifier.padding(padding)) }
         return
     }
 
@@ -178,12 +180,12 @@ fun ProfileScreen() {
     val changes = draft.changes(original)
 
     FormScaffold(
-        title = "Profile",
-        confirmLabel = "Save",
+        title = tr(R.string.profile),
+        confirmLabel = tr(R.string.save),
         canConfirm = changes.isNotEmpty(),
         busy = actions.busy == "save",
         onConfirm = {
-            actions.run("save", success = "Profile saved") {
+            actions.run("save", success = tr(R.string.profile_saved)) {
                 val updated = Api.updateProfile(changes)
                 app.profile = updated
                 original = ProfileDraft(updated)
@@ -191,49 +193,49 @@ fun ProfileScreen() {
             }
         },
     ) {
-        Text("Contact", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Field("Name", draft.name) { draft = draft.copy(name = it) }
-        Field("Username", draft.username, capitalization = KeyboardCapitalization.None) { draft = draft.copy(username = it) }
+        Text(tr(R.string.contact), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Field(tr(R.string.name), draft.name) { draft = draft.copy(name = it) }
+        Field(tr(R.string.username), draft.username, capitalization = KeyboardCapitalization.None) { draft = draft.copy(username = it) }
         OutlinedTextField(
             value = profile.email,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Email") },
-            supportingText = if (profile.emailVerified) null else ({ Text("Not verified yet", color = Tone.Warning.color) }),
+            label = { Text(tr(R.string.email)) },
+            supportingText = if (profile.emailVerified) null else ({ Text(tr(R.string.not_verified_yet), color = Tone.Warning.color) }),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Field("Phone", draft.phone, keyboardType = KeyboardType.Phone) { draft = draft.copy(phone = it) }
+        Field(tr(R.string.phone), draft.phone, keyboardType = KeyboardType.Phone) { draft = draft.copy(phone = it) }
 
-        Text("Billing address", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Field("Company (optional)", draft.company) { draft = draft.copy(company = it) }
-        Field("Street and number", draft.address) { draft = draft.copy(address = it) }
+        Text(tr(R.string.billing_address), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Field(tr(R.string.company_optional), draft.company) { draft = draft.copy(company = it) }
+        Field(tr(R.string.street_and_number), draft.address) { draft = draft.copy(address = it) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("Postal code", draft.postalCode, Modifier.weight(1f)) { draft = draft.copy(postalCode = it) }
-            Field("City", draft.city, Modifier.weight(2f)) { draft = draft.copy(city = it) }
+            Field(tr(R.string.postal_code), draft.postalCode, Modifier.weight(1f)) { draft = draft.copy(postalCode = it) }
+            Field(tr(R.string.city), draft.city, Modifier.weight(2f)) { draft = draft.copy(city = it) }
         }
-        Field("Country", draft.country) { draft = draft.copy(country = it) }
+        Field(tr(R.string.country), draft.country) { draft = draft.copy(country = it) }
 
-        Text("VAT", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Field("VAT ID", draft.vatId, capitalization = KeyboardCapitalization.Characters) { draft = draft.copy(vatId = it) }
+        Text(tr(R.string.vat), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Field(tr(R.string.vat_id), draft.vatId, capitalization = KeyboardCapitalization.Characters) { draft = draft.copy(vatId = it) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(
                 enabled = draft.vatId.trim().length >= 4 && actions.busy != "vat",
                 onClick = {
                     actions.run("vat") {
                         val result = Api.verifyVat(draft.vatId.trim())
-                        vatMessage = if (result.valid) "Valid" + (result.companyName?.let { " · $it" } ?: "") else result.message
+                        vatMessage = if (result.valid) tr(R.string.valid) + (result.companyName?.let { " · $it" } ?: "") else result.message
                         app.refreshProfile()
                     }
                 },
             ) {
                 Icon(Icons.Outlined.Verified, contentDescription = null)
-                Text("Verify VAT ID", Modifier.padding(start = 8.dp))
+                Text(tr(R.string.verify_vat_id), Modifier.padding(start = 8.dp))
             }
-            if (profile.vatVerified && draft.vatId == original.vatId) StatusLabel("Verified", Tone.Good)
+            if (profile.vatVerified && draft.vatId == original.vatId) StatusLabel(tr(R.string.verified), Tone.Good)
         }
         vatMessage?.let { FormNote(it) }
-        FormNote("Valid EU VAT IDs are used on your invoices.")
+        FormNote(tr(R.string.valid_eu_vat_ids_are_used))
     }
 }
 

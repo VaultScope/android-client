@@ -68,7 +68,7 @@ import com.vaultscope.client.core.addBillingEmail
 import com.vaultscope.client.core.billing
 import com.vaultscope.client.core.billingEmails
 import com.vaultscope.client.core.deleteBillingEmail
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.invoicePdf
 import com.vaultscope.client.core.invoices
 import com.vaultscope.client.core.resendBillingEmail
@@ -106,8 +106,11 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
+import com.vaultscope.client.core.websiteUrl
 
-private const val BILLING_URL = "https://vaultscope.de/dashboard/profile/billing"
+private val BILLING_URL get() = websiteUrl("/dashboard/profile/billing")
 
 val Invoice.tone: Tone
     get() = when {
@@ -125,7 +128,7 @@ fun BillingScreen() {
     val uri = LocalUriHandler.current
     val billing = rememberLoadable { Api.billing() }
 
-    PaneScaffold("Billing") { padding ->
+    PaneScaffold(tr(R.string.billing)) { padding ->
         LoadableList(billing, padding) { summary ->
             if (summary.overdueInvoices > 0) {
                 item(key = "overdue") {
@@ -134,36 +137,36 @@ fun BillingScreen() {
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     ) {
                         Text(
-                            if (summary.overdueInvoices == 1) "1 invoice is overdue" else "${summary.overdueInvoices} invoices are overdue",
+                            if (summary.overdueInvoices == 1) tr(R.string.n1_invoice_is_overdue) else tr(R.string.x_invoices_are_overdue, summary.overdueInvoices),
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
             }
-            section("Overview") {
-                item { ValueRow("Amount due", summary.amountDue.formatted) }
-                if (!summary.balance.isZero) item { ValueRow("Balance", summary.balance.formatted) }
-                summary.nextCharge?.let { next -> item { ValueRow("Next charge", DateParsing.parse(next)?.shortDate ?: next) } }
-                summary.cardLast4?.let { last4 -> item { ValueRow("Card", "•••• $last4" + (summary.cardExpiry?.let { " · $it" } ?: "")) } }
-                summary.vatId?.let { vat -> item { ValueRow("VAT ID", vat, monospace = true) } }
+            section(tr(R.string.overview)) {
+                item { ValueRow(tr(R.string.amount_due), summary.amountDue.formatted) }
+                if (!summary.balance.isZero) item { ValueRow(tr(R.string.balance), summary.balance.formatted) }
+                summary.nextCharge?.let { next -> item { ValueRow(tr(R.string.next_charge), DateParsing.parse(next)?.shortDate ?: next) } }
+                summary.cardLast4?.let { last4 -> item { ValueRow(tr(R.string.card), "•••• $last4" + (summary.cardExpiry?.let { " · $it" } ?: "")) } }
+                summary.vatId?.let { vat -> item { ValueRow(tr(R.string.vat_id), vat, monospace = true) } }
             }
             if (summary.subscriptions.isNotEmpty()) {
-                section("Subscriptions") {
+                section(tr(R.string.subscriptions)) {
                     items(summary.subscriptions, key = { it.id }) { SubscriptionRow(it) }
                 }
             }
-            section(null, key = "links", footer = "Payments and payment methods are managed on vaultscope.de.") {
+            section(null, key = "links", footer = tr(R.string.payments_and_payment_methods_are_managed)) {
                 item {
                     ActionRow(
-                        "Invoices",
+                        tr(R.string.invoices),
                         Icons.Outlined.Description,
-                        supporting = if (summary.openInvoices > 0) "${summary.openInvoices} open" else null,
+                        supporting = if (summary.openInvoices > 0) tr(R.string.x_open, summary.openInvoices) else null,
                     ) { nav.push(Screen.Invoices) }
                 }
-                item { ActionRow("Billing emails", Icons.Outlined.Email) { nav.push(Screen.BillingEmails) } }
+                item { ActionRow(tr(R.string.billing_emails), Icons.Outlined.Email) { nav.push(Screen.BillingEmails) } }
             }
             section(null, key = "web") {
-                item { ActionRow("Open billing on vaultscope.de", Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(BILLING_URL) } }
+                item { ActionRow(tr(R.string.open_billing_on_vaultscope_de), Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(BILLING_URL) } }
             }
         }
     }
@@ -175,7 +178,7 @@ private fun SubscriptionRow(subscription: BillingSubscription) {
     ListItem(
         supportingContent = {
             Text(
-                if (subscription.cancelAtPeriodEnd) "Ends $date" else "Renews $date",
+                if (subscription.cancelAtPeriodEnd) tr(R.string.ends_x, date) else tr(R.string.renews_x, date),
                 color = if (subscription.cancelAtPeriodEnd) Tone.Warning.color else Color.Unspecified,
             )
         },
@@ -191,18 +194,18 @@ fun InvoicesScreen() {
     val nav = LocalPaneNav.current
     val invoices = rememberLoadable { Api.invoices() }
 
-    PaneScaffold("Invoices") { padding ->
+    PaneScaffold(tr(R.string.invoices)) { padding ->
         LoadableList(
             invoices, padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Description, "No invoices", "Your invoices appear here.") },
+            empty = { EmptyState(Icons.Outlined.Description, tr(R.string.no_invoices), tr(R.string.your_invoices_appear_here)) },
         ) { list ->
             val sorted = list.sortedByDescending { it.issueDate }
             val open = sorted.filter { it.isOpen }
             val rest = sorted.filter { !it.isOpen }
-            if (open.isNotEmpty()) section("Open") { items(open, key = { it.id }) { InvoiceRow(it) { nav.push(Screen.InvoiceDetail(it.id)) } } }
+            if (open.isNotEmpty()) section(tr(R.string.open)) { items(open, key = { it.id }) { InvoiceRow(it) { nav.push(Screen.InvoiceDetail(it.id)) } } }
             if (rest.isNotEmpty()) {
-                section(if (open.isEmpty()) "Invoices" else "Paid and other") {
+                section(if (open.isEmpty()) tr(R.string.invoices) else tr(R.string.paid_and_other)) {
                     items(rest, key = { it.id }) { InvoiceRow(it) { nav.push(Screen.InvoiceDetail(it.id)) } }
                 }
             }
@@ -216,7 +219,7 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
         onClick = onClick,
         supportingContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatusLabel(invoice.status.humanized, invoice.tone)
+                StatusLabel(invoice.status.displayText, invoice.tone)
                 val date = if (invoice.isPaid) invoice.paidAt else invoice.dueDate
                 date?.let { Text("· ${if (invoice.isPaid) "Paid" else "Due"} ${it.shortDate}") }
             }
@@ -233,39 +236,39 @@ fun InvoiceDetailScreen(id: String) {
     val invoices = rememberLoadable(id) { Api.invoices() }
     val invoice = invoices.value?.firstOrNull { it.id == id }
 
-    PaneScaffold(invoice?.number ?: "Invoice") { padding ->
+    PaneScaffold(invoice?.number ?: tr(R.string.invoice)) { padding ->
         LoadableList(invoices, padding) { _ ->
             if (invoice == null) {
-                item { EmptyState(Icons.Outlined.Description, "Invoice not found") }
+                item { EmptyState(Icons.Outlined.Description, tr(R.string.invoice_not_found)) }
                 return@LoadableList
             }
             section(null, key = "dates") {
-                item { LabeledRow("Status") { StatusLabel(invoice.status.humanized, invoice.tone) } }
-                invoice.issueDate?.let { item { ValueRow("Issued", it.shortDate) } }
-                invoice.dueDate?.let { item { ValueRow("Due", it.shortDate) } }
-                invoice.paidAt?.let { item { ValueRow("Paid", it.shortDate) } }
+                item { LabeledRow(tr(R.string.status)) { StatusLabel(invoice.status.displayText, invoice.tone) } }
+                invoice.issueDate?.let { item { ValueRow(tr(R.string.issued), it.shortDate) } }
+                invoice.dueDate?.let { item { ValueRow(tr(R.string.due), it.shortDate) } }
+                invoice.paidAt?.let { item { ValueRow(tr(R.string.paid), it.shortDate) } }
             }
             section(null, key = "amounts") {
-                item { ValueRow("Subtotal", invoice.subtotal.formatted) }
+                item { ValueRow(tr(R.string.subtotal), invoice.subtotal.formatted) }
                 if (invoice.taxAmount.isPositive) {
-                    item { ValueRow("Tax (${invoice.taxRate.value.stripTrailingZeros().toPlainString()}%)", invoice.taxAmount.formatted) }
+                    item { ValueRow(tr(R.string.tax_x, invoice.taxRate.value.stripTrailingZeros().toPlainString()), invoice.taxAmount.formatted) }
                 }
                 item {
-                    LabeledRow("Total") { Text(invoice.total.formatted, fontWeight = FontWeight.SemiBold) }
+                    LabeledRow(tr(R.string.total)) { Text(invoice.total.formatted, fontWeight = FontWeight.SemiBold) }
                 }
             }
             if (invoice.taxRegime.isNotEmpty() || invoice.notes.isNotEmpty()) {
-                section("Notes") {
-                    if (invoice.taxRegime.isNotEmpty()) item { Footnote(invoice.taxRegime.humanized) }
+                section(tr(R.string.notes)) {
+                    if (invoice.taxRegime.isNotEmpty()) item { Footnote(invoice.taxRegime.displayText) }
                     if (invoice.notes.isNotEmpty()) item { Footnote(invoice.notes, color = MaterialTheme.colorScheme.onSurface) }
                 }
             }
             section(null, key = "pdf") {
-                item { ActionRow("View PDF", Icons.Outlined.PictureAsPdf) { nav.push(Screen.InvoicePdf(invoice.id, invoice.number)) } }
+                item { ActionRow(tr(R.string.view_pdf), Icons.Outlined.PictureAsPdf) { nav.push(Screen.InvoicePdf(invoice.id, invoice.number)) } }
             }
             if (invoice.isOpen) {
-                section(null, key = "pay", footer = "Payments aren't available in the app.") {
-                    item { ActionRow("Pay on vaultscope.de", Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(BILLING_URL) } }
+                section(null, key = "pay", footer = tr(R.string.payments_aren_t_available_in_the)) {
+                    item { ActionRow(tr(R.string.pay_on_vaultscope_de), Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(BILLING_URL) } }
                 }
             }
         }
@@ -307,7 +310,7 @@ fun InvoicePdfScreen(id: String, number: String) {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     context.startActivity(Intent.createChooser(send, number))
-                }) { Icon(Icons.Outlined.Share, contentDescription = "Share") }
+                }) { Icon(Icons.Outlined.Share, contentDescription = tr(R.string.share)) }
             }
         },
     ) { padding ->
@@ -352,7 +355,7 @@ private fun PdfPages(doc: InvoiceFile, modifier: Modifier) {
             val bitmap = pages[index]
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Page ${index + 1} of ${doc.pageCount}",
+                contentDescription = tr(R.string.page_x_of_x, index + 1, doc.pageCount),
                 contentScale = ContentScale.FillWidth,
                 modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
             )
@@ -370,16 +373,16 @@ fun BillingEmailsScreen() {
     var adding by remember { mutableStateOf(false) }
 
     PaneScaffold(
-        title = "Billing emails",
-        actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Outlined.Add, contentDescription = "Add email") } },
+        title = tr(R.string.billing_emails),
+        actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Outlined.Add, contentDescription = tr(R.string.add_email)) } },
     ) { padding ->
         LoadableList(emails, padding) { list ->
-            section(null, key = "emails", footer = "Invoices are also sent to these addresses once they're verified.") {
-                if (list.isEmpty()) item { Footnote("No additional addresses") }
+            section(null, key = "emails", footer = tr(R.string.invoices_are_also_sent_to_these)) {
+                if (list.isEmpty()) item { Footnote(tr(R.string.no_additional_addresses)) }
                 items(list, key = { it.id }) { email ->
                     ListItem(
                         supportingContent = {
-                            StatusLabel(if (email.verified) "Verified" else "Awaiting verification", if (email.verified) Tone.Good else Tone.Warning)
+                            StatusLabel(if (email.verified) tr(R.string.verified) else tr(R.string.awaiting_verification), if (email.verified) Tone.Good else Tone.Warning)
                         },
                         trailingContent = {
                             if (actions.busy == email.id) {
@@ -388,12 +391,12 @@ fun BillingEmailsScreen() {
                                 RowMenu(
                                     buildList {
                                         if (!email.verified) {
-                                            add(MenuEntry("Resend verification", Icons.AutoMirrored.Outlined.Send) {
-                                                actions.run(email.id, success = "Verification link sent to ${email.email}") { Api.resendBillingEmail(email.id) }
+                                            add(MenuEntry(tr(R.string.resend_verification), Icons.AutoMirrored.Outlined.Send) {
+                                                actions.run(email.id, success = tr(R.string.verification_link_sent_to_x, email.email)) { Api.resendBillingEmail(email.id) }
                                             })
                                         }
-                                        add(MenuEntry("Delete", Icons.Outlined.Delete, destructive = true) {
-                                            actions.run(email.id, success = "Removed", onSuccess = { emails.load() }) { Api.deleteBillingEmail(email.id) }
+                                        add(MenuEntry(tr(R.string.delete), Icons.Outlined.Delete, destructive = true) {
+                                            actions.run(email.id, success = tr(R.string.removed), onSuccess = { emails.load() }) { Api.deleteBillingEmail(email.id) }
                                         })
                                     },
                                 )
@@ -408,13 +411,13 @@ fun BillingEmailsScreen() {
 
     if (adding) {
         TextInputDialog(
-            title = "Add billing email",
-            label = "Email",
-            confirmLabel = "Add",
-            message = "We'll send a verification link to this address.",
+            title = tr(R.string.add_billing_email),
+            label = tr(R.string.email),
+            confirmLabel = tr(R.string.add),
+            message = tr(R.string.we_ll_send_a_verification_link),
             keyboardType = KeyboardType.Email,
             onConfirm = { address ->
-                actions.run(success = "A verification link was sent to $address", onSuccess = { emails.load() }) { Api.addBillingEmail(address) }
+                actions.run(success = tr(R.string.a_verification_link_was_sent_to, address), onSuccess = { emails.load() }) { Api.addBillingEmail(address) }
             },
             onDismiss = { adding = false },
         )
@@ -466,12 +469,12 @@ fun ActivityScreen() {
         }
     }
 
-    PaneScaffold("Activity") { padding ->
+    PaneScaffold(tr(R.string.activity)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("Search activity") },
+                placeholder = { Text(tr(R.string.search_activity)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -480,7 +483,7 @@ fun ActivityScreen() {
             when {
                 !loaded -> LoadingState()
                 failure != null && items.isEmpty() -> ErrorState(failure, onRetry = { scope.launch { load(1, reset = true) } })
-                items.isEmpty() -> EmptyState(Icons.Outlined.History, "No activity")
+                items.isEmpty() -> EmptyState(Icons.Outlined.History, tr(R.string.no_activity))
                 else -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     items(items, key = { it.id }) { entry -> ActivityRow(entry) }
                     if (loading) item { Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() } }
@@ -496,7 +499,7 @@ fun ActivityRow(entry: ActivityEntry) {
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (entry.detail.isNotEmpty()) Text(entry.detail, maxLines = 3)
-                val meta = listOfNotNull(entry.category.takeIf { it.isNotEmpty() }?.humanized, entry.createdAt?.shortDateTime).joinToString(" · ")
+                val meta = listOfNotNull(entry.category.takeIf { it.isNotEmpty() }?.displayText, entry.createdAt?.shortDateTime).joinToString(" · ")
                 if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
         },

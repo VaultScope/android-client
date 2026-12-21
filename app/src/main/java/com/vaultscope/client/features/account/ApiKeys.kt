@@ -62,6 +62,8 @@ import com.vaultscope.client.ui.rememberShare
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.runtime.LaunchedEffect
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** The permissions a customer API key can carry, matching VAMOS `auth/permissions.rs`. */
 object KeyPermissions {
@@ -69,35 +71,35 @@ object KeyPermissions {
     data class Group(val label: String, val permissions: List<Permission>)
     data class Preset(val label: String, val detail: String, val scopes: List<String>, val channels: Set<String>)
 
-    val groups = listOf(
-        Group("Services", listOf(Permission("services:read", "View services"), Permission("services:power", "Power actions"), Permission("services:manage", "Manage lifecycle"))),
-        Group("OCD apps", listOf(Permission("ocd:read", "View OCD"), Permission("ocd:manage", "Manage OCD"))),
-        Group("Orders", listOf(Permission("orders:ocd", "Order OCD apps"), Permission("orders:create", "Order any product"))),
-        Group("Billing", listOf(Permission("billing:read", "View billing"), Permission("billing:pay", "Pay and buy add-ons"))),
-        Group("Support", listOf(Permission("tickets:read", "Read tickets"), Permission("tickets:write", "Write tickets"))),
-        Group("Account", listOf(Permission("account:read", "View account"))),
+    val groups get() = listOf(
+        Group(tr(R.string.services), listOf(Permission("services:read", tr(R.string.view_services)), Permission("services:power", tr(R.string.power_actions)), Permission("services:manage", tr(R.string.manage_lifecycle)))),
+        Group(tr(R.string.ocd_apps), listOf(Permission("ocd:read", tr(R.string.view_ocd)), Permission("ocd:manage", tr(R.string.manage_ocd)))),
+        Group(tr(R.string.orders), listOf(Permission("orders:ocd", tr(R.string.order_ocd_apps)), Permission("orders:create", tr(R.string.order_any_product)))),
+        Group(tr(R.string.billing), listOf(Permission("billing:read", tr(R.string.view_billing)), Permission("billing:pay", tr(R.string.pay_and_buy_add_ons)))),
+        Group(tr(R.string.support), listOf(Permission("tickets:read", tr(R.string.read_tickets)), Permission("tickets:write", tr(R.string.write_tickets)))),
+        Group(tr(R.string.account), listOf(Permission("account:read", tr(R.string.view_account)))),
     )
 
-    val all: List<String> = groups.flatMap { group -> group.permissions.map { it.id } }
+    val all: List<String> get() = groups.flatMap { group -> group.permissions.map { it.id } }
 
-    val presets = listOf(
-        Preset("Read only", "See services, apps, invoices and tickets. Can't change anything.",
+    val presets get() = listOf(
+        Preset(tr(R.string.read_only), tr(R.string.see_services_apps_invoices_and_tickets),
             listOf("account:read", "billing:read", "ocd:read", "services:read", "tickets:read"), setOf("api", "mcp")),
-        Preset("Operate services", "Power actions, logs, environment and domains. No ordering or billing.",
+        Preset(tr(R.string.operate_services), tr(R.string.power_actions_logs_environment_and_domains),
             listOf("ocd:manage", "ocd:read", "services:power", "services:read"), setOf("api", "mcp")),
-        Preset("Support only", "Read and write tickets; sees services to reference them.",
+        Preset(tr(R.string.support_only), tr(R.string.read_and_write_tickets_sees_services),
             listOf("services:read", "tickets:read", "tickets:write"), setOf("api", "mcp")),
-        Preset("MCP only (full)", "Everything, but only through the hosted VaultScope MCP server.", all, setOf("mcp")),
-        Preset("API only (full)", "Everything, but only for direct REST calls.", all, setOf("api")),
+        Preset(tr(R.string.mcp_only_full), tr(R.string.everything_but_only_through_the_hosted), all, setOf("mcp")),
+        Preset(tr(R.string.api_only_full), tr(R.string.everything_but_only_for_direct_rest), all, setOf("api")),
     )
 
-    private val labels = groups.flatMap { it.permissions }.associate { it.id to it.label }
+    private val labels get() = groups.flatMap { it.permissions }.associate { it.id to it.label }
 
     /** Sends `full` when every permission is selected, as the website does. */
     fun normalize(selected: Set<String>): List<String> = if (all.all(selected::contains)) listOf("full") else all.filter(selected::contains)
 
     fun describe(scopes: List<String>): String = when {
-        "full" in scopes -> "Full access"
+        "full" in scopes -> tr(R.string.full_access)
         else -> scopes.joinToString(", ") { labels[it] ?: it }
     }
 }
@@ -120,19 +122,19 @@ fun ApiKeysScreen() {
     }
 
     PaneScaffold(
-        title = "API keys",
+        title = tr(R.string.api_keys),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.push(Screen.CreateApiKey) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("New key") },
+                text = { Text(tr(R.string.new_key)) },
             )
         },
     ) { padding ->
         LoadableList(
             keys, padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Key, "No API keys", "Keys let scripts, the Discord bot and AI tools use your account with limited permissions.") },
+            empty = { EmptyState(Icons.Outlined.Key, tr(R.string.no_api_keys), tr(R.string.keys_let_scripts_the_discord_bot)) },
         ) { list ->
             section(null, key = "keys") {
                 list.forEach { key ->
@@ -144,8 +146,8 @@ fun ApiKeysScreen() {
                                     Text(KeyPermissions.describe(key.scopes))
                                     val parts = buildList {
                                         add(key.channels.sorted().joinToString(" + ") { it.uppercase() })
-                                        add(key.lastUsedAt?.let { "Used ${it.relative}" } ?: "Never used")
-                                        key.expiresAt?.let { add("Expires ${it.shortDate}") }
+                                        add(key.lastUsedAt?.let { tr(R.string.used_x, it.relative) } ?: tr(R.string.never_used))
+                                        key.expiresAt?.let { add(tr(R.string.expires_x, it.shortDate)) }
                                     }
                                     Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                                 }
@@ -154,7 +156,7 @@ fun ApiKeysScreen() {
                                 if (actions.busy == key.id) {
                                     CircularProgressIndicator(Modifier.padding(12.dp))
                                 } else {
-                                    RowMenu(listOf(MenuEntry("Revoke", Icons.Outlined.Delete, destructive = true) { pendingRevoke = key }))
+                                    RowMenu(listOf(MenuEntry(tr(R.string.revoke), Icons.Outlined.Delete, destructive = true) { pendingRevoke = key }))
                                 }
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -167,10 +169,10 @@ fun ApiKeysScreen() {
 
     pendingRevoke?.let { key ->
         ConfirmDialog(
-            title = "Revoke ${key.name}?",
-            text = "Anything using this key stops working immediately.",
-            confirmLabel = "Revoke",
-            onConfirm = { actions.run(key.id, success = "Key revoked", onSuccess = { keys.load() }) { Api.revokeApiKey(key.id) } },
+            title = tr(R.string.revoke_x, key.name),
+            text = tr(R.string.anything_using_this_key_stops_working),
+            confirmLabel = tr(R.string.revoke),
+            onConfirm = { actions.run(key.id, success = tr(R.string.key_revoked), onSuccess = { keys.load() }) { Api.revokeApiKey(key.id) } },
             onDismiss = { pendingRevoke = null },
         )
     }
@@ -185,31 +187,31 @@ private fun NewKeyDialog(key: ApiKey, onDismiss: () -> Unit) {
     AlertDialog(
         // The token is shown once; only Done closes it, so it isn't dismissed by accident.
         onDismissRequest = {},
-        title = { Text("Your new key") },
+        title = { Text(tr(R.string.your_new_key)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(key.name, style = MaterialTheme.typography.titleSmall)
-                SelectionContainer { Text(token ?: "Unavailable", fontFamily = FontFamily.Monospace) }
-                Text("Copy this key now. For your security it won't be shown again.", style = MaterialTheme.typography.bodySmall)
+                SelectionContainer { Text(token ?: tr(R.string.unavailable), fontFamily = FontFamily.Monospace) }
+                Text(tr(R.string.copy_this_key_now_for_your), style = MaterialTheme.typography.bodySmall)
                 if (token != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { copy(token, true) }) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = null)
-                            Text("Copy", Modifier.padding(start = 8.dp))
+                            Text(tr(R.string.copy), Modifier.padding(start = 8.dp))
                         }
                         TextButton(onClick = { share(token, key.name) }) {
                             Icon(Icons.Outlined.Share, contentDescription = null)
-                            Text("Share", Modifier.padding(start = 8.dp))
+                            Text(tr(R.string.share), Modifier.padding(start = 8.dp))
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.done)) } },
     )
 }
 
-private val expiryOptions = listOf(30 to "30 days", 90 to "90 days", 365 to "1 year", 0 to "Never")
+private val expiryOptions get() = listOf(30 to tr(R.string.n30_days), 90 to tr(R.string.n90_days), 365 to tr(R.string.n1_year), 0 to tr(R.string.never))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -222,8 +224,8 @@ fun CreateApiKeyScreen() {
     var expiry by rememberSaveable { mutableStateOf(90) }
 
     FormScaffold(
-        title = "New API key",
-        confirmLabel = "Create",
+        title = tr(R.string.new_api_key),
+        confirmLabel = tr(R.string.create),
         canConfirm = name.isNotBlank() && selected.isNotEmpty() && channels.isNotEmpty(),
         busy = actions.isBusy,
         onConfirm = {
@@ -235,13 +237,13 @@ fun CreateApiKeyScreen() {
     ) {
         OutlinedTextField(
             name, { name = it },
-            label = { Text("Name") },
-            supportingText = { Text("For example \"Home automation\" or \"Discord bot\".") },
+            label = { Text(tr(R.string.name)) },
+            supportingText = { Text(tr(R.string.for_example_home_automation_or_discord)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Start from a preset", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(tr(R.string.start_from_a_preset), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         KeyPermissions.presets.forEach { preset ->
             ListItem(
                 onClick = {
@@ -267,20 +269,20 @@ fun CreateApiKeyScreen() {
             }
         }
 
-        Text("Where it can be used", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        listOf("api" to "REST API", "mcp" to "MCP server").forEach { (id, label) ->
+        Text(tr(R.string.where_it_can_be_used), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        listOf("api" to tr(R.string.rest_api), "mcp" to tr(R.string.mcp_server)).forEach { (id, label) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = id in channels, onCheckedChange = { on -> channels = if (on) channels + id else channels - id })
                 Text(label)
             }
         }
 
-        Text("Expires", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(tr(R.string.expires), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             expiryOptions.forEach { (days, label) ->
                 FilterChip(selected = expiry == days, onClick = { expiry = days }, label = { Text(label) })
             }
         }
-        FormNote("The key is shown once after it's created.")
+        FormNote(tr(R.string.the_key_is_shown_once_after))
     }
 }

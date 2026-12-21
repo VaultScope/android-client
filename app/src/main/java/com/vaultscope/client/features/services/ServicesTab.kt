@@ -43,12 +43,14 @@ import com.vaultscope.client.ui.SelectableRow
 import com.vaultscope.client.ui.StatusLabel
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 @Composable
 fun ServicesTab() {
     ListDetailTab(
         placeholder = {
-            EmptyState(Icons.Outlined.Dns, "Select a service", "Choose a service from the list to manage it.")
+            EmptyState(Icons.Outlined.Dns, tr(R.string.select_a_service), tr(R.string.choose_a_service_from_the_list))
         },
     ) { ServicesList() }
 }
@@ -64,11 +66,11 @@ private fun ServicesList() {
     LaunchedEffect(services) { Changes.services.collect { services.load() } }
 
     PaneScaffold(
-        title = "Services",
+        title = tr(R.string.services),
         isDetail = false,
         actions = {
             IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                Icon(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = if (searching) "Close search" else "Search")
+                Icon(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = if (searching) tr(R.string.close_search) else tr(R.string.search))
             }
         },
     ) { padding ->
@@ -76,7 +78,7 @@ private fun ServicesList() {
             services,
             padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Dns, "No services yet", "Services you order on vaultscope.de appear here.") },
+            empty = { EmptyState(Icons.Outlined.Dns, tr(R.string.no_services_yet), tr(R.string.services_you_order_on_vaultscope_de)) },
         ) { list ->
             val q = query.trim().lowercase()
             val visible = if (q.isEmpty()) list else list.filter {
@@ -89,7 +91,7 @@ private fun ServicesList() {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Search services") },
+                        placeholder = { Text(tr(R.string.search_services)) },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -100,7 +102,7 @@ private fun ServicesList() {
             if (visible.isEmpty()) {
                 item(key = "no-results") {
                     Text(
-                        "No services match \"$query\".",
+                        tr(R.string.no_services_match_x, query),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp),
                     )
@@ -121,10 +123,10 @@ private fun ServicesList() {
             }
 
             if (list.any { it.kind.isContainer } && q.isEmpty()) {
-                section("App hosting", key = "hosting") {
+                section(tr(R.string.app_hosting), key = "hosting") {
                     item(key = "groups") {
                         SelectableRow(
-                            "Groups",
+                            tr(R.string.groups),
                             selected = nav.selected == Screen.OcdGroups,
                             onClick = { nav.open(Screen.OcdGroups) },
                             leading = { Icon(Icons.Outlined.Layers, contentDescription = null) },
@@ -132,7 +134,7 @@ private fun ServicesList() {
                     }
                     item(key = "nodes") {
                         SelectableRow(
-                            "Nodes",
+                            tr(R.string.nodes),
                             selected = nav.selected == Screen.OcdNodes,
                             onClick = { nav.open(Screen.OcdNodes) },
                             leading = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },

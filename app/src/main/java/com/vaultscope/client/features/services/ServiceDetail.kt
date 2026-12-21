@@ -50,6 +50,8 @@ import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** Loads a service, then shows the screen for its kind. */
 @Composable
@@ -58,7 +60,7 @@ fun ServiceDetailScreen(id: String) {
     val service = loadable.value
     if (service == null) {
         val scope = rememberCoroutineScope()
-        PaneScaffold("Service") { padding ->
+        PaneScaffold(tr(R.string.service)) { padding ->
             val error = loadable.error
             if (error != null) {
                 ErrorState(error, onRetry = { scope.launch { loadable.load() } }, Modifier.padding(padding))
@@ -103,20 +105,20 @@ private fun ServerDetail(c: ServiceController) {
             serviceInfoSection(service, product)
 
             val specs = product?.specRows.orEmpty().toMutableList()
-            service.config["os_template"].str?.let { os -> if (specs.none { it.first == "Operating system" }) specs += "Operating system" to os }
+            service.config["os_template"].str?.let { os -> if (specs.none { it.first == tr(R.string.operating_system) }) specs += tr(R.string.operating_system) to os }
             specificationsSection(specs)
 
             if (!service.isTerminated) {
                 powerSection(canStart = service.canStart, canStop = service.canStop, busy = c.busyPower, onAction = c::power)
 
-                section("Access") {
+                section(tr(R.string.access)) {
                     item {
-                        ActionRow("Login credentials", Icons.Outlined.Key) { nav.push(Screen.ServerCredentials(service.id)) }
+                        ActionRow(tr(R.string.login_credentials), Icons.Outlined.Key) { nav.push(Screen.ServerCredentials(service.id)) }
                     }
                     if (service.kind == ServiceKind.Dedicated) {
                         item {
                             ActionRow(
-                                "Remote console (IPMI)",
+                                tr(R.string.remote_console_ipmi),
                                 Icons.Outlined.DesktopWindows,
                                 enabled = service.isRunning,
                                 busy = loadingIpmi,
@@ -137,10 +139,10 @@ private fun ServerDetail(c: ServiceController) {
                     }
                 }
 
-                section(null, key = "reinstall", footer = "Wipes the server and installs a fresh copy of $osTemplate. All data on it is lost.") {
+                section(null, key = "reinstall", footer = tr(R.string.wipes_the_server_and_installs_a, osTemplate)) {
                     item {
                         ActionRow(
-                            "Reinstall operating system…",
+                            tr(R.string.reinstall_operating_system),
                             Icons.Outlined.SettingsBackupRestore,
                             destructive = true,
                             enabled = !c.isWorking && service.isRunning,
@@ -155,9 +157,9 @@ private fun ServerDetail(c: ServiceController) {
 
     if (showReinstall) {
         ConfirmDialog(
-            title = "Reinstall operating system?",
-            text = "All data on this server will be erased and $osTemplate installed.",
-            confirmLabel = "Reinstall",
+            title = tr(R.string.reinstall_operating_system_2),
+            text = tr(R.string.all_data_on_this_server_will, osTemplate),
+            confirmLabel = tr(R.string.reinstall),
             onConfirm = { c.reinstall(osTemplate) },
             onDismiss = { showReinstall = false },
         )
@@ -171,38 +173,38 @@ private fun IpmiDialog(access: JsonElement, onDismiss: () -> Unit) {
     val url = access["url"].str?.takeIf { it.startsWith("https://") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Remote console") },
+        title = { Text(tr(R.string.remote_console)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("This session is temporary. Open the console and sign in with these credentials.")
-                ValueRow("Username", access["username"].str ?: "admin", monospace = true)
-                SecretRow("Password") { access["password"].str }
+                Text(tr(R.string.this_session_is_temporary_open_the))
+                ValueRow(tr(R.string.username), access["username"].str ?: "admin", monospace = true)
+                SecretRow(tr(R.string.password)) { access["password"].str }
             }
         },
         confirmButton = {
             if (url != null) {
                 TextButton(onClick = { uri.openUri(url) }) {
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
-                    Text("Open console", Modifier.padding(start = 8.dp))
+                    Text(tr(R.string.open_console), Modifier.padding(start = 8.dp))
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.done)) } },
     )
 }
 
 @Composable
 fun ServerCredentialsScreen(serviceId: String) {
     val data = rememberLoadable(serviceId) { Api.service(serviceId) to Api.credentials(serviceId) }
-    PaneScaffold("Login credentials") { padding ->
+    PaneScaffold(tr(R.string.login_credentials)) { padding ->
         LoadableList(data, padding) { (service, creds) ->
-            section(null, key = "creds", footer = "Change the password after your first sign-in.") {
-                item { ValueRow("Username", creds.username, monospace = true) }
-                item { SecretRow("Password") { creds.password } }
+            section(null, key = "creds", footer = tr(R.string.change_the_password_after_your_first)) {
+                item { ValueRow(tr(R.string.username), creds.username, monospace = true) }
+                item { SecretRow(tr(R.string.password)) { creds.password } }
             }
             if (service.ip.isNotEmpty()) {
-                section("Connect") {
-                    item { ValueRow("SSH", "ssh ${creds.username}@${service.ip}", monospace = true) }
+                section(tr(R.string.connect)) {
+                    item { ValueRow(tr(R.string.ssh), "ssh ${creds.username}@${service.ip}", monospace = true) }
                 }
             }
         }
@@ -227,13 +229,13 @@ private fun StorageDetail(c: ServiceController) {
     PaneScaffold(service.displayName) { padding ->
         RefreshableList(padding, onRefresh = c::refresh) {
             serviceInfoSection(service, product)
-            if (quota != null) section("Storage") { item { ValueRow("Quota", "$quota GB") } }
-            section("Connection", footer = "Use any SFTP client, such as FileZilla, Cyberduck or an Android file manager with SFTP support.") {
-                item { ValueRow("Host", SFTP_HOST, monospace = true) }
-                item { ValueRow("Port", "$SFTP_PORT", monospace = true) }
-                item { ValueRow("Username", username, monospace = true) }
-                item { SecretRow("Password") { Api.credentials(service.id).password } }
-                item { ValueRow("Command", "sftp -P $SFTP_PORT $username@$SFTP_HOST", monospace = true) }
+            if (quota != null) section(tr(R.string.storage)) { item { ValueRow(tr(R.string.quota), "$quota GB") } }
+            section(tr(R.string.connection), footer = tr(R.string.use_any_sftp_client_such_as)) {
+                item { ValueRow(tr(R.string.host), SFTP_HOST, monospace = true) }
+                item { ValueRow(tr(R.string.port), "$SFTP_PORT", monospace = true) }
+                item { ValueRow(tr(R.string.username), username, monospace = true) }
+                item { SecretRow(tr(R.string.password)) { Api.credentials(service.id).password } }
+                item { ValueRow(tr(R.string.command), "sftp -P $SFTP_PORT $username@$SFTP_HOST", monospace = true) }
             }
             lifecycleSection(c)
         }

@@ -52,6 +52,8 @@ import com.vaultscope.client.ui.Tone
 import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 val Ticket.tone: Tone
     get() = when {
@@ -64,7 +66,7 @@ val Ticket.tone: Tone
 fun SupportTab() {
     ListDetailTab(
         placeholder = {
-            EmptyState(Icons.Outlined.SupportAgent, "Select a ticket", "Choose a ticket to read and reply, or open a new one.")
+            EmptyState(Icons.Outlined.SupportAgent, tr(R.string.select_a_ticket), tr(R.string.choose_a_ticket_to_read_and))
         },
     ) { TicketList() }
 }
@@ -76,29 +78,29 @@ private fun TicketList() {
     LaunchedEffect(tickets) { Changes.tickets.collect { tickets.load() } }
 
     PaneScaffold(
-        title = "Support",
+        title = tr(R.string.support),
         isDetail = false,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.open(Screen.NewTicket) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("New ticket") },
+                text = { Text(tr(R.string.new_ticket)) },
             )
         },
     ) { padding ->
         LoadableList(
             tickets, padding,
             isEmpty = { it.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.SupportAgent, "No tickets", "Need help? Open a ticket and our team will get back to you.") },
+            empty = { EmptyState(Icons.Outlined.SupportAgent, tr(R.string.no_tickets), tr(R.string.need_help_open_a_ticket_and)) },
         ) { list ->
             val open = list.filter { !it.isClosed }.sortedByDescending { it.updatedAt ?: it.createdAt }
             val closed = list.filter { it.isClosed }.sortedByDescending { it.updatedAt ?: it.createdAt }
-            listOf("Open" to open, "Closed" to closed).forEach { (title, group) ->
+            listOf(tr(R.string.open) to open, tr(R.string.closed) to closed).forEach { (title, group) ->
                 if (group.isNotEmpty()) {
                     section(title) {
                         items(group, key = { it.id }) { ticket ->
                             SelectableRow(
-                                ticket.subject.ifEmpty { "Ticket ${ticket.number}" },
+                                ticket.subject.ifEmpty { tr(R.string.ticket_x, ticket.number) },
                                 selected = nav.selected == Screen.TicketDetail(ticket.id),
                                 onClick = { nav.open(Screen.TicketDetail(ticket.id)) },
                                 supporting = {
@@ -116,8 +118,8 @@ private fun TicketList() {
     }
 }
 
-private val categories = listOf("support" to "Support", "abuse" to "Abuse report", "dmca" to "DMCA")
-private val priorities = listOf("low" to "Low", "normal" to "Normal", "high" to "High", "critical" to "Critical")
+private val categories get() = listOf("support" to tr(R.string.support), "abuse" to tr(R.string.abuse_report), "dmca" to "DMCA")
+private val priorities get() = listOf("low" to tr(R.string.low), "normal" to tr(R.string.normal), "high" to tr(R.string.high), "critical" to tr(R.string.critical))
 
 @Composable
 fun NewTicketScreen() {
@@ -138,12 +140,12 @@ fun NewTicketScreen() {
     var serviceId by rememberSaveable { mutableStateOf<String?>(null) }
 
     FormScaffold(
-        title = "New ticket",
-        confirmLabel = "Submit",
+        title = tr(R.string.new_ticket),
+        confirmLabel = tr(R.string.submit),
         canConfirm = subject.isNotBlank() && message.isNotBlank(),
         busy = actions.isBusy,
         onConfirm = {
-            actions.run(success = "Ticket created") {
+            actions.run(success = tr(R.string.ticket_created)) {
                 val ticket = Api.createTicket(subject.trim(), message.trim(), category, priority, serviceId)
                 Changes.tickets.tryEmit(Unit)
                 nav.open(Screen.TicketDetail(ticket.id))
@@ -152,28 +154,28 @@ fun NewTicketScreen() {
     ) {
         OutlinedTextField(
             subject, { subject = it },
-            label = { Text("Subject") },
+            label = { Text(tr(R.string.subject)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth(),
         )
-        Choice("Category", categories, category) { category = it }
-        Choice("Priority", priorities, priority) { priority = it }
+        Choice(tr(R.string.category), categories, category) { category = it }
+        Choice(tr(R.string.priority), priorities, priority) { priority = it }
         val list = services.value.orEmpty()
         if (list.isNotEmpty()) {
             Choice(
-                "Related service",
-                listOf<Pair<String?, String>>(null to "None") + list.map { it.id to it.displayName },
+                tr(R.string.related_service),
+                listOf<Pair<String?, String>>(null to tr(R.string.none)) + list.map { it.id to it.displayName },
                 serviceId,
             ) { serviceId = it }
         }
         OutlinedTextField(
             message, { message = it },
-            label = { Text("Message") },
+            label = { Text(tr(R.string.message)) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
         )
-        FormNote("You can attach screenshots after the ticket is created.")
+        FormNote(tr(R.string.you_can_attach_screenshots_after_the))
     }
 }
 

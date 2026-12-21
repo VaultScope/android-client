@@ -2,7 +2,7 @@ package com.vaultscope.client.model
 
 import com.vaultscope.client.core.bool
 import com.vaultscope.client.core.get
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.instant
 import com.vaultscope.client.core.int
 import com.vaultscope.client.core.list
@@ -10,6 +10,8 @@ import com.vaultscope.client.core.str
 import kotlinx.serialization.json.JsonElement
 import java.time.Instant
 import java.util.UUID
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 data class Profile(
     val id: String,
@@ -60,7 +62,7 @@ data class ActivityEntry(
     val detail: String,
     val createdAt: Instant?,
 ) {
-    val title: String get() = if (target.isEmpty()) action.humanized else "${action.humanized} · $target"
+    val title: String get() = if (target.isEmpty()) action.displayText else "${action.displayText} · $target"
 
     companion object {
         fun from(json: JsonElement?) = ActivityEntry(
@@ -125,7 +127,7 @@ data class Passkey(val id: String, val name: String, val createdAt: Instant?, va
     companion object {
         fun from(json: JsonElement?): Passkey? {
             val id = json["id"].str ?: return null
-            return Passkey(id, json["name"].str ?: "Passkey", json["created_at"].instant(), json["last_used_at"].instant())
+            return Passkey(id, json["name"].str ?: tr(R.string.passkey), json["created_at"].instant(), json["last_used_at"].instant())
         }
     }
 }

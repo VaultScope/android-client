@@ -12,24 +12,30 @@ import com.vaultscope.client.core.Money
 import com.vaultscope.client.core.bool
 import com.vaultscope.client.core.fields
 import com.vaultscope.client.core.get
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.instant
 import com.vaultscope.client.core.int
 import com.vaultscope.client.core.isNull
 import com.vaultscope.client.core.megabytesText
+import com.vaultscope.client.R
 import com.vaultscope.client.core.str
+import com.vaultscope.client.core.tr
+import androidx.annotation.StringRes
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import java.time.Instant
 
 /** What kind of product a service is. Mirrors the web dashboard's `classifyService`. */
-enum class ServiceKind(val title: String, val pluralTitle: String, val icon: ImageVector) {
-    Vps("Cloud VPS", "Cloud VPS", Icons.Outlined.Dns),
-    Dedicated("Dedicated Server", "Dedicated Servers", Icons.Outlined.Storage),
-    Ocd("App", "Apps", Icons.Outlined.Inventory2),
-    Game("Game Server", "Game Servers", Icons.Outlined.SportsEsports),
-    Storage("SFTP Storage", "SFTP Storage", Icons.Outlined.Folder),
-    Other("Other", "Other", Icons.Outlined.Widgets);
+enum class ServiceKind(@StringRes private val titleRes: Int, @StringRes private val pluralRes: Int, val icon: ImageVector) {
+    Vps(R.string.kind_vps, R.string.kind_vps_plural, Icons.Outlined.Dns),
+    Dedicated(R.string.kind_dedicated, R.string.kind_dedicated_plural, Icons.Outlined.Storage),
+    Ocd(R.string.kind_app, R.string.kind_app_plural, Icons.Outlined.Inventory2),
+    Game(R.string.kind_game, R.string.kind_game_plural, Icons.Outlined.SportsEsports),
+    Storage(R.string.kind_storage, R.string.kind_storage_plural, Icons.Outlined.Folder),
+    Other(R.string.kind_other, R.string.kind_other_plural, Icons.Outlined.Widgets);
+
+    val title: String get() = tr(titleRes)
+    val pluralTitle: String get() = tr(pluralRes)
 
     /** Runs on the OCD engine (Pelican), so it has container controls. */
     val isContainer: Boolean get() = this == Ocd || this == Game
@@ -86,9 +92,9 @@ data class Service(
 
     /** Name for lists: the customer's chosen name, then the hostname, then a short id. */
     val displayName: String
-        get() = name.trim().ifEmpty { hostname.ifEmpty { "Service ${id.take(8)}" } }
+        get() = name.trim().ifEmpty { hostname.ifEmpty { tr(R.string.service_x, id.take(8)) } }
 
-    val statusTitle: String get() = if (isEnding) "Cancelling" else status.humanized
+    val statusTitle: String get() = if (isEnding) tr(R.string.cancelling) else status.displayText
 
     /** Environment variables of an OCD app, sorted for stable display. */
     val environment: List<Pair<String, String>>
@@ -142,17 +148,17 @@ data class Product(
         get() = buildList {
             (specs["cpu"].str ?: specs["server_type"].str
                 ?: specs["cpu_cores"].int?.let { "$it vCPU" }
-                ?: specs["cores"].int?.let { "$it vCPU" })?.let { add("Processor" to it) }
+                ?: specs["cores"].int?.let { "$it vCPU" })?.let { add(tr(R.string.processor) to it) }
             (specs["ram"].str?.takeIf { specs["ram"].int == null }
                 ?: specs["ram_mb"].int?.megabytesText
                 ?: specs["memory_gb"].int?.let { "$it GB" }
-                ?: specs["ram"].str)?.let { add("Memory" to it) }
+                ?: specs["ram"].str)?.let { add(tr(R.string.memory) to it) }
             (specs["disk"].str?.takeIf { specs["disk"].int == null }
                 ?: specs["disk_gb"].int?.let { "$it GB" }
                 ?: specs["storage_gb"].int?.let { "$it GB" }
-                ?: specs["disk"].str)?.let { add("Storage" to it) }
-            specs["location"].str?.let { add("Location" to it) }
-            specs["os"].str?.let { add("Operating system" to it) }
+                ?: specs["disk"].str)?.let { add(tr(R.string.storage) to it) }
+            specs["location"].str?.let { add(tr(R.string.location) to it) }
+            specs["os"].str?.let { add(tr(R.string.operating_system) to it) }
         }
 
     companion object {
@@ -188,9 +194,12 @@ data class ServiceCredentials(val username: String, val password: String?) {
     }
 }
 
-enum class PowerAction(val apiName: String, val title: String, val progress: String) {
-    Start("start", "Start", "Starting…"),
-    Restart("restart", "Restart", "Restarting…"),
-    Stop("stop", "Stop", "Stopping…"),
-    Kill("kill", "Force stop", "Stopping…"),
+enum class PowerAction(val apiName: String, @StringRes private val titleRes: Int, @StringRes private val progressRes: Int) {
+    Start("start", R.string.power_start, R.string.power_starting),
+    Restart("restart", R.string.power_restart, R.string.power_restarting),
+    Stop("stop", R.string.power_stop, R.string.power_stopping),
+    Kill("kill", R.string.power_kill, R.string.power_stopping);
+
+    val title: String get() = tr(titleRes)
+    val progress: String get() = tr(progressRes)
 }

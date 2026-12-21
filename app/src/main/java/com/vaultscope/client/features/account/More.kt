@@ -65,6 +65,9 @@ import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
 import kotlinx.coroutines.launch
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
+import com.vaultscope.client.core.websiteUrl
 
 // MARK: - Discord
 
@@ -75,24 +78,24 @@ fun DiscordScreen() {
     val actions = rememberActions()
     var confirmUnlink by remember { mutableStateOf(false) }
 
-    PaneScaffold("Discord") { padding ->
+    PaneScaffold(tr(R.string.discord)) { padding ->
         LoadableList(status, padding) { value ->
             val username = value.username
             when {
-                !value.available -> section(null, key = "off") { item { Footnote("Discord linking isn't available right now.") } }
+                !value.available -> section(null, key = "off") { item { Footnote(tr(R.string.discord_linking_isn_t_available_right)) } }
                 username != null -> {
-                    section(null, key = "linked", footer = "Your Discord roles update automatically with your VaultScope account.") {
-                        item { ValueRow("Linked account", username) }
-                        value.linkedAt?.let { item { ValueRow("Linked", it.shortDate) } }
+                    section(null, key = "linked", footer = tr(R.string.your_discord_roles_update_automatically_with)) {
+                        item { ValueRow(tr(R.string.linked_account), username) }
+                        value.linkedAt?.let { item { ValueRow(tr(R.string.linked), it.shortDate) } }
                         value.lastError?.takeIf { it.isNotEmpty() }?.let { item { Footnote(it, color = MaterialTheme.colorScheme.error) } }
                     }
                     section(null, key = "unlink") {
-                        item { ActionRow("Unlink Discord", Icons.Outlined.LinkOff, destructive = true, busy = actions.isBusy) { confirmUnlink = true } }
+                        item { ActionRow(tr(R.string.unlink_discord), Icons.Outlined.LinkOff, destructive = true, busy = actions.isBusy) { confirmUnlink = true } }
                     }
                 }
-                else -> section(null, key = "link", footer = "Linking needs a browser sign-in with Discord, so it happens on the website.") {
-                    item { Footnote("Link Discord to get customer roles on the VaultScope server.", color = MaterialTheme.colorScheme.onSurface) }
-                    item { ActionRow("Link on vaultscope.de", Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri("https://vaultscope.de/dashboard/discord") } }
+                else -> section(null, key = "link", footer = tr(R.string.linking_needs_a_browser_sign_in)) {
+                    item { Footnote(tr(R.string.link_discord_to_get_customer_roles), color = MaterialTheme.colorScheme.onSurface) }
+                    item { ActionRow(tr(R.string.link_on_vaultscope_de), Icons.AutoMirrored.Outlined.OpenInNew) { uri.openUri(websiteUrl("/dashboard/discord")) } }
                 }
             }
         }
@@ -100,10 +103,10 @@ fun DiscordScreen() {
 
     if (confirmUnlink) {
         ConfirmDialog(
-            title = "Unlink Discord?",
-            text = "You'll lose your VaultScope roles on Discord.",
-            confirmLabel = "Unlink",
-            onConfirm = { actions.run(success = "Discord unlinked", onSuccess = { status.load() }) { Api.unlinkDiscord() } },
+            title = tr(R.string.unlink_discord_2),
+            text = tr(R.string.you_ll_lose_your_vaultscope_roles),
+            confirmLabel = tr(R.string.unlink),
+            onConfirm = { actions.run(success = tr(R.string.discord_unlinked), onSuccess = { status.load() }) { Api.unlinkDiscord() } },
             onDismiss = { confirmUnlink = false },
         )
     }
@@ -117,21 +120,21 @@ fun PrivacyScreen() {
     val uri = LocalUriHandler.current
     val actions = rememberActions()
 
-    PaneScaffold("Data and privacy") { padding ->
+    PaneScaffold(tr(R.string.data_and_privacy)) { padding ->
         StaticList(padding) {
-            section(null, key = "export", footer = "We'll email you a copy of the personal data we hold about you.") {
+            section(null, key = "export", footer = tr(R.string.we_ll_email_you_a_copy)) {
                 item {
-                    ActionRow("Request data export", Icons.Outlined.Download, busy = actions.isBusy) {
-                        actions.run(success = "Your data export is on its way to your email address.") { Api.requestDataExport() }
+                    ActionRow(tr(R.string.request_data_export), Icons.Outlined.Download, busy = actions.isBusy) {
+                        actions.run(success = tr(R.string.your_data_export_is_on_its)) { Api.requestDataExport() }
                     }
                 }
             }
             section(null, key = "legal") {
-                item { ActionRow("Privacy policy", Icons.Outlined.PanTool) { uri.openUri("https://vaultscope.de/legal/privacy") } }
-                item { ActionRow("Terms of service", Icons.Outlined.Description) { uri.openUri("https://vaultscope.de/legal/terms") } }
+                item { ActionRow(tr(R.string.privacy_policy), Icons.Outlined.PanTool) { uri.openUri(websiteUrl("/legal/privacy")) } }
+                item { ActionRow(tr(R.string.terms_of_service), Icons.Outlined.Description) { uri.openUri(websiteUrl("/legal/terms")) } }
             }
-            section(null, key = "delete", footer = "Account deletion can't be undone. You need to cancel all active services first.") {
-                item { ActionRow("Delete account…", destructive = true) { nav.push(Screen.DeleteAccount) } }
+            section(null, key = "delete", footer = tr(R.string.account_deletion_can_t_be_undone)) {
+                item { ActionRow(tr(R.string.delete_account), destructive = true) { nav.push(Screen.DeleteAccount) } }
             }
         }
     }
@@ -146,24 +149,24 @@ fun DeleteAccountScreen() {
     var confirmation by rememberSaveable { mutableStateOf("") }
 
     FormScaffold(
-        title = "Delete account",
-        confirmLabel = "Delete",
-        canConfirm = password.text.isNotEmpty() && confirmation.trim().uppercase() == "DELETE",
+        title = tr(R.string.delete_account_2),
+        confirmLabel = tr(R.string.delete),
+        canConfirm = password.text.isNotEmpty() && confirmation.trim().uppercase() == tr(R.string.delete_confirm_word).uppercase(),
         busy = actions.isBusy,
         onConfirm = {
             actions.run(onSuccess = { scope.launch { app.signOut() } }) { Api.deleteAccount(password.text.toString()) }
         },
     ) {
-        Text("This permanently deletes your VaultScope account. Open invoices stay on record for legal reasons.")
-        PasswordField(password, "Account password")
+        Text(tr(R.string.this_permanently_deletes_your_vaultscope_account))
+        PasswordField(password, tr(R.string.account_password))
         OutlinedTextField(
             confirmation, { confirmation = it },
-            label = { Text("Type DELETE to confirm") },
+            label = { Text(tr(R.string.type_x_to_confirm, tr(R.string.delete_confirm_word))) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )
-        FormNote("You're signed out once the account is deleted.")
+        FormNote(tr(R.string.you_re_signed_out_once_the))
     }
 }
 
@@ -192,14 +195,14 @@ fun AppSettingsScreen() {
         }
     }
 
-    PaneScaffold("App settings") { padding ->
+    PaneScaffold(tr(R.string.app_settings)) { padding ->
         StaticList(padding) {
             section(
                 null, key = "lock",
                 footer = if (canLock) {
-                    "Ask for your fingerprint, face or screen lock when you return to VaultScope. Recent apps shows a blank preview."
+                    tr(R.string.ask_for_your_fingerprint_face_or)
                 } else {
-                    "Set up a screen lock in your device settings to use this."
+                    tr(R.string.set_up_a_screen_lock_in)
                 },
             ) {
                 item {
@@ -210,25 +213,24 @@ fun AppSettingsScreen() {
                             Switch(checked = app.appLockEnabled && canLock, onCheckedChange = app::setAppLock, enabled = canLock)
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) { Text("Require screen lock") }
+                    ) { Text(tr(R.string.require_screen_lock)) }
                 }
             }
             section(
                 null, key = "notifications",
-                footer = "VaultScope checks your account about every 15 minutes and tells you when support replies, " +
-                    "a service is ready, suspended or ends, or an invoice is due or overdue.",
+                footer = tr(R.string.vaultscope_checks_your_account_about_every),
             ) {
                 item {
                     ListItem(
                         onClick = { setNotifications(!app.notificationsEnabled) },
                         trailingContent = { Switch(checked = app.notificationsEnabled, onCheckedChange = setNotifications) },
-                        supportingContent = if (app.notificationsEnabled && !canPost) ({ Text("Notifications are off for VaultScope in Android settings.") }) else null,
+                        supportingContent = if (app.notificationsEnabled && !canPost) ({ Text(tr(R.string.notifications_are_off_for_vaultscope_in)) }) else null,
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) { Text("Notifications") }
+                    ) { Text(tr(R.string.notifications)) }
                 }
                 if (app.notificationsEnabled && !canPost) {
                     item {
-                        ActionRow("Open notification settings", Icons.Outlined.Notifications) {
+                        ActionRow(tr(R.string.open_notification_settings), Icons.Outlined.Notifications) {
                             context.startActivity(
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                             )
@@ -237,9 +239,9 @@ fun AppSettingsScreen() {
                 }
             }
             section(null, key = "about") {
-                item { ValueRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") }
-                item { ActionRow("vaultscope.de", Icons.Outlined.Public) { uri.openUri("https://vaultscope.de") } }
-                item { ActionRow("Service status", Icons.Outlined.MonitorHeart) { uri.openUri("https://status.vaultscope.de") } }
+                item { ValueRow(tr(R.string.version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") }
+                item { ActionRow("vaultscope.de", Icons.Outlined.Public) { uri.openUri(websiteUrl()) } }
+                item { ActionRow(tr(R.string.service_status), Icons.Outlined.MonitorHeart) { uri.openUri("https://status.vaultscope.de") } }
             }
         }
     }

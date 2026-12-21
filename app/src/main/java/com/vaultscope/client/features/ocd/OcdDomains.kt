@@ -62,6 +62,8 @@ import com.vaultscope.client.ui.rememberActions
 import com.vaultscope.client.ui.rememberCopy
 import com.vaultscope.client.ui.rememberLoadable
 import com.vaultscope.client.ui.section
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 @Composable
 fun OcdDomainsScreen(serviceId: String, isGame: Boolean) {
@@ -74,22 +76,22 @@ fun OcdDomainsScreen(serviceId: String, isGame: Boolean) {
     LaunchedEffect(overview) { Changes.ocd.collect { overview.load() } }
 
     PaneScaffold(
-        title = if (isGame) "Server addresses" else "Domains",
+        title = if (isGame) tr(R.string.server_addresses) else tr(R.string.domains),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.push(Screen.AddDomain(serviceId, overview.value?.subdomainBase ?: "vaultscope.dev")) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Add domain") },
+                text = { Text(tr(R.string.add_domain)) },
             )
         },
     ) { padding ->
         LoadableList(
             overview, padding,
             isEmpty = { it.domains.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Language, "No domains", "Add a VaultScope subdomain or your own domain.") },
+            empty = { EmptyState(Icons.Outlined.Language, tr(R.string.no_domains), tr(R.string.add_a_vaultscope_subdomain_or_your)) },
         ) { data ->
             val footer = if (data.usedSubdomains != null && data.totalSubdomainLimit != null) {
-                "${data.usedSubdomains} of ${data.totalSubdomainLimit} subdomains in use across your account."
+                tr(R.string.x_of_x_subdomains_in_use, data.usedSubdomains, data.totalSubdomainLimit)
             } else {
                 null
             }
@@ -100,16 +102,16 @@ fun OcdDomainsScreen(serviceId: String, isGame: Boolean) {
                         busy = actions.busy == domain.id,
                         menu = buildList {
                             if (!domain.dnsVerified) {
-                                add(MenuEntry("Verify DNS", Icons.Outlined.Verified) {
-                                    actions.run(domain.id, success = "DNS checked", onSuccess = { overview.load() }) { Api.ocdVerifyDomain(domain.id) }
+                                add(MenuEntry(tr(R.string.verify_dns), Icons.Outlined.Verified) {
+                                    actions.run(domain.id, success = tr(R.string.dns_checked), onSuccess = { overview.load() }) { Api.ocdVerifyDomain(domain.id) }
                                 })
                             } else if (!domain.isPrimary) {
-                                add(MenuEntry("Make primary", Icons.Outlined.Star) {
-                                    actions.run(domain.id, success = "Primary domain updated", onSuccess = { overview.load() }) { Api.ocdSetPrimaryDomain(domain.id) }
+                                add(MenuEntry(tr(R.string.make_primary), Icons.Outlined.Star) {
+                                    actions.run(domain.id, success = tr(R.string.primary_domain_updated), onSuccess = { overview.load() }) { Api.ocdSetPrimaryDomain(domain.id) }
                                 })
                             }
-                            add(MenuEntry("Copy", Icons.Outlined.ContentCopy) { copy(domain.domain, false) })
-                            add(MenuEntry("Delete", Icons.Outlined.Delete, destructive = true) { pendingDelete = domain })
+                            add(MenuEntry(tr(R.string.copy), Icons.Outlined.ContentCopy) { copy(domain.domain, false) })
+                            add(MenuEntry(tr(R.string.delete), Icons.Outlined.Delete, destructive = true) { pendingDelete = domain })
                         },
                     )
                 }
@@ -119,10 +121,10 @@ fun OcdDomainsScreen(serviceId: String, isGame: Boolean) {
 
     pendingDelete?.let { domain ->
         ConfirmDialog(
-            title = "Delete domain?",
-            text = "${domain.domain} stops pointing to this ${if (isGame) "server" else "app"}.",
-            confirmLabel = "Delete",
-            onConfirm = { actions.run(domain.id, success = "Domain deleted", onSuccess = { overview.load() }) { Api.ocdDeleteDomain(domain.id) } },
+            title = tr(R.string.delete_domain),
+            text = if (isGame) tr(R.string.x_stops_pointing_to_this_server, domain.domain) else tr(R.string.x_stops_pointing_to_this_app, domain.domain),
+            confirmLabel = tr(R.string.delete),
+            onConfirm = { actions.run(domain.id, success = tr(R.string.domain_deleted), onSuccess = { overview.load() }) { Api.ocdDeleteDomain(domain.id) } },
             onDismiss = { pendingDelete = null },
         )
     }
@@ -134,12 +136,12 @@ private fun DomainRow(domain: OcdDomain, busy: Boolean, menu: List<MenuEntry>) {
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StatusLabel(if (domain.dnsVerified) "Verified" else "Needs DNS setup", if (domain.dnsVerified) Tone.Good else Tone.Warning)
-                    if (domain.isPrimary) Text("· Primary")
+                    StatusLabel(if (domain.dnsVerified) tr(R.string.verified) else tr(R.string.needs_dns_setup), if (domain.dnsVerified) Tone.Good else Tone.Warning)
+                    if (domain.isPrimary) Text(tr(R.string.primary))
                     Text("· ${if (domain.isCustom) "Custom" else "Subdomain"}")
                 }
                 if (!domain.dnsVerified && domain.isCustom && domain.verificationName != null && domain.verificationValue != null) {
-                    Text("Add this TXT record at your DNS provider, then choose Verify DNS.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr(R.string.add_this_txt_record_at_your), style = MaterialTheme.typography.bodySmall)
                     Text("${domain.verificationName}\n${domain.verificationValue}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -162,24 +164,24 @@ fun AddDomainScreen(serviceId: String, subdomainBase: String) {
     var port by rememberSaveable { mutableStateOf("") }
 
     FormScaffold(
-        title = "Add domain",
-        confirmLabel = "Add",
+        title = tr(R.string.add_domain),
+        confirmLabel = tr(R.string.add),
         canConfirm = name.isNotBlank(),
         busy = actions.isBusy,
         onConfirm = {
-            actions.run(success = "Domain added", onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
+            actions.run(success = tr(R.string.domain_added), onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
                 Api.ocdCreateDomain(serviceId, name.trim().lowercase(), custom, port.trim().toIntOrNull())
             }
         },
     ) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(selected = !custom, onClick = { custom = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Subdomain") }
-            SegmentedButton(selected = custom, onClick = { custom = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Own domain") }
+            SegmentedButton(selected = !custom, onClick = { custom = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(tr(R.string.subdomain)) }
+            SegmentedButton(selected = custom, onClick = { custom = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(tr(R.string.own_domain)) }
         }
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(if (custom) "Domain" else "Subdomain") },
+            label = { Text(if (custom) tr(R.string.domain) else tr(R.string.subdomain)) },
             placeholder = { Text(if (custom) "cloud.example.com" else "my-app") },
             suffix = if (custom) null else ({ Text(".$subdomainBase") }),
             singleLine = true,
@@ -189,16 +191,16 @@ fun AddDomainScreen(serviceId: String, subdomainBase: String) {
         OutlinedTextField(
             value = port,
             onValueChange = { value -> port = value.filter(Char::isDigit) },
-            label = { Text("Target port (optional)") },
+            label = { Text(tr(R.string.target_port_optional)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         FormNote(
             if (custom) {
-                "You'll get a DNS record to add before the domain can be verified."
+                tr(R.string.you_ll_get_a_dns_record)
             } else {
-                "Your app will be reachable at ${name.trim().ifEmpty { "my-app" }}.$subdomainBase."
+                tr(R.string.your_app_will_be_reachable_at, name.trim().ifEmpty { "my-app" }, subdomainBase)
             },
         )
     }

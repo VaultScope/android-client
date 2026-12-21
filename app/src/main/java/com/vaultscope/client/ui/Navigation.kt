@@ -47,6 +47,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** Every screen that can appear in a detail pane. Screens carry ids only and load their own data. */
 sealed interface Screen : Parcelable {
@@ -261,7 +263,7 @@ fun PaneScaffold(
                 navigationIcon = {
                     if (isDetail && nav.canGoBack) {
                         IconButton(onClick = nav.back) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr(R.string.back))
                         }
                     }
                 },

@@ -49,11 +49,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.merge
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 @Composable
 fun HomeTab() {
     ListDetailTab(
-        placeholder = { EmptyState(Icons.Outlined.Home, "Nothing selected", "Choose an item from your overview to see the details.") },
+        placeholder = { EmptyState(Icons.Outlined.Home, tr(R.string.nothing_selected), tr(R.string.choose_an_item_from_your_overview)) },
     ) { Dashboard() }
 }
 
@@ -76,7 +78,7 @@ private fun Dashboard() {
     }
 
     val firstName = app.profile?.name?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotEmpty() }
-    PaneScaffold(firstName?.let { "Hello, $it" } ?: "Home", isDetail = false) { padding ->
+    PaneScaffold(firstName?.let { tr(R.string.hello_x, it) } ?: tr(R.string.home), isDetail = false) { padding ->
         val serviceError = services.error
         when {
             !services.hasLoaded -> LoadingState(Modifier.padding(padding))
@@ -90,13 +92,13 @@ private fun Dashboard() {
                 val overdue = summary?.overdueInvoices ?: 0
 
                 if (overdue > 0 || suspended.isNotEmpty() || waiting.isNotEmpty() || ending.isNotEmpty()) {
-                    section("Needs attention") {
+                    section(tr(R.string.needs_attention)) {
                         if (summary != null && overdue > 0) {
                             item(key = "overdue") {
                                 Attention(
                                     Icons.Outlined.Warning, MaterialTheme.colorScheme.error,
-                                    if (overdue == 1) "1 overdue invoice" else "$overdue overdue invoices",
-                                    "${summary.amountDue.formatted} due",
+                                    if (overdue == 1) tr(R.string.n1_overdue_invoice) else tr(R.string.x_overdue_invoices, overdue),
+                                    tr(R.string.x_due, summary.amountDue.formatted),
                                     selected = nav.selected == Screen.Invoices,
                                 ) { nav.open(Screen.Invoices) }
                             }
@@ -104,7 +106,7 @@ private fun Dashboard() {
                         suspended.forEach { service ->
                             item(key = "suspended:${service.id}") {
                                 Attention(
-                                    Icons.Outlined.PauseCircle, Tone.Warning.color, "${service.displayName} is suspended", "Open to see why",
+                                    Icons.Outlined.PauseCircle, Tone.Warning.color, tr(R.string.x_is_suspended, service.displayName), tr(R.string.open_to_see_why),
                                     selected = nav.selected == Screen.ServiceDetail(service.id),
                                 ) { nav.open(Screen.ServiceDetail(service.id)) }
                             }
@@ -112,7 +114,7 @@ private fun Dashboard() {
                         waiting.forEach { ticket ->
                             item(key = "ticket:${ticket.id}") {
                                 Attention(
-                                    Icons.AutoMirrored.Outlined.Chat, MaterialTheme.colorScheme.primary, "Support is waiting for you", ticket.subject,
+                                    Icons.AutoMirrored.Outlined.Chat, MaterialTheme.colorScheme.primary, tr(R.string.support_is_waiting_for_you), ticket.subject,
                                     selected = nav.selected == Screen.TicketDetail(ticket.id),
                                 ) { nav.open(Screen.TicketDetail(ticket.id)) }
                             }
@@ -120,8 +122,8 @@ private fun Dashboard() {
                         ending.forEach { service ->
                             item(key = "ending:${service.id}") {
                                 Attention(
-                                    Icons.Outlined.EventBusy, Tone.Warning.color, "${service.displayName} is ending",
-                                    service.nextDue?.let { "Ends ${it.shortDate}" } ?: "Cancelled at the end of the period",
+                                    Icons.Outlined.EventBusy, Tone.Warning.color, tr(R.string.x_is_ending, service.displayName),
+                                    service.nextDue?.let { tr(R.string.ends_x, it.shortDate) } ?: tr(R.string.cancelled_at_the_end_of_the),
                                     selected = nav.selected == Screen.ServiceDetail(service.id),
                                 ) { nav.open(Screen.ServiceDetail(service.id)) }
                             }
@@ -129,9 +131,9 @@ private fun Dashboard() {
                     }
                 }
 
-                section("Services") {
+                section(tr(R.string.services)) {
                     if (active.isEmpty()) {
-                        item { Footnote("You don't have any services yet. You can order from vaultscope.de.") }
+                        item { Footnote(tr(R.string.you_don_t_have_any_services)) }
                     }
                     ServiceKind.entries.forEach { kind ->
                         val matching = active.filter { it.kind == kind }
@@ -141,7 +143,7 @@ private fun Dashboard() {
                                 ListItem(
                                     leadingContent = { Icon(kind.icon, contentDescription = null) },
                                     trailingContent = {
-                                        Text(if (running == matching.size) "${matching.size}" else "$running of ${matching.size} running")
+                                        Text(if (running == matching.size) "${matching.size}" else tr(R.string.x_of_x_running, running, matching.size))
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                 ) { Text(kind.pluralTitle) }
@@ -151,12 +153,12 @@ private fun Dashboard() {
                 }
 
                 if (summary != null) {
-                    section("Billing") {
-                        item { ValueRow("Amount due", summary.amountDue.formatted) }
-                        summary.nextCharge?.let { next -> item { ValueRow("Next charge", DateParsing.parse(next)?.shortDate ?: next) } }
+                    section(tr(R.string.billing)) {
+                        item { ValueRow(tr(R.string.amount_due), summary.amountDue.formatted) }
+                        summary.nextCharge?.let { next -> item { ValueRow(tr(R.string.next_charge), DateParsing.parse(next)?.shortDate ?: next) } }
                         item {
                             SelectableRow(
-                                "Billing and invoices",
+                                tr(R.string.billing_and_invoices),
                                 selected = nav.selected == Screen.Billing,
                                 onClick = { nav.open(Screen.Billing) },
                             )
@@ -166,7 +168,7 @@ private fun Dashboard() {
 
                 val entries = activity.value.orEmpty()
                 if (entries.isNotEmpty()) {
-                    section("Recent activity") {
+                    section(tr(R.string.recent_activity)) {
                         entries.forEach { entry ->
                             item(key = "activity:${entry.id}") {
                                 SelectableRow(
@@ -177,7 +179,7 @@ private fun Dashboard() {
                                 )
                             }
                         }
-                        item { ActionRow("All activity") { nav.open(Screen.Activity) } }
+                        item { ActionRow(tr(R.string.all_activity)) { nav.open(Screen.Activity) } }
                     }
                 }
             }

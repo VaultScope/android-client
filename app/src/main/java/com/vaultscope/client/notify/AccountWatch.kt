@@ -31,6 +31,8 @@ import com.vaultscope.client.core.shortDate
 import com.vaultscope.client.core.tickets
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import com.vaultscope.client.core.tr
+import androidx.annotation.StringRes
 
 /**
  * Notifications for account changes. VAMOS has no push channel for customers, so the app checks in the
@@ -50,10 +52,10 @@ object AccountWatch {
     const val EXTRA_KIND = "link_kind"
     const val EXTRA_ID = "link_id"
 
-    private enum class Channel(val id: String, val title: String, val description: String) {
-        Support("support", "Support replies", "Replies and updates to your support tickets"),
-        Services("services", "Services", "Services that become ready, are suspended or end"),
-        Billing("billing", "Billing", "New and overdue invoices"),
+    private enum class Channel(val id: String, @StringRes val title: Int, @StringRes val description: Int) {
+        Support("support", R.string.channel_support, R.string.channel_support_description),
+        Services("services", R.string.channel_services, R.string.channel_services_description),
+        Billing("billing", R.string.channel_billing, R.string.channel_billing_description),
     }
 
     fun schedule(context: Context) {
@@ -120,11 +122,11 @@ object AccountWatch {
             val name = service.displayName
             when {
                 service.status == "suspended" ->
-                    notes += Note(Channel.Services, "s:${service.id}", "$name was suspended", "Open the service to see why.", "Services", "service", service.id)
+                    notes += Note(Channel.Services, "s:${service.id}", tr(R.string.x_was_suspended, name), tr(R.string.open_the_service_to_see_why), "Services", "service", service.id)
                 service.status == "terminated" && old.isNotEmpty() ->
-                    notes += Note(Channel.Services, "s:${service.id}", "$name has ended", "The service was terminated.", "Services", "service", service.id)
+                    notes += Note(Channel.Services, "s:${service.id}", tr(R.string.x_has_ended, name), tr(R.string.the_service_was_terminated), "Services", "service", service.id)
                 service.isRunning && (old.isEmpty() || old in setOf("pending", "provisioning", "installing", "suspended")) ->
-                    notes += Note(Channel.Services, "s:${service.id}", "$name is ready", if (old == "suspended") "The service is active again." else "Your new service is up and running.", "Services", "service", service.id)
+                    notes += Note(Channel.Services, "s:${service.id}", tr(R.string.x_is_ready, name), if (old == "suspended") tr(R.string.the_service_is_active_again) else tr(R.string.your_new_service_is_up_and), "Services", "service", service.id)
             }
         }
         tickets.forEach { ticket ->
@@ -134,20 +136,20 @@ object AccountWatch {
             val oldStatus = old.substringBefore('|')
             when {
                 ticket.awaitsCustomer ->
-                    notes += Note(Channel.Support, "t:${ticket.id}", "Support replied", ticket.subject, "Support", "ticket", ticket.id)
+                    notes += Note(Channel.Support, "t:${ticket.id}", tr(R.string.support_replied), ticket.subject, "Support", "ticket", ticket.id)
                 ticket.isClosed && oldStatus != "closed" ->
-                    notes += Note(Channel.Support, "t:${ticket.id}", "Ticket closed", ticket.subject, "Support", "ticket", ticket.id)
+                    notes += Note(Channel.Support, "t:${ticket.id}", tr(R.string.ticket_closed), ticket.subject, "Support", "ticket", ticket.id)
             }
         }
         invoices.forEach { invoice ->
             val old = before.optString("i:${invoice.id}", "")
             if (old == invoice.status) return@forEach
-            val due = invoice.dueDate?.let { " · due ${it.shortDate}" } ?: ""
+            val due = invoice.dueDate?.let { " · " + tr(R.string.notify_invoice_due, it.shortDate) } ?: ""
             when {
                 invoice.isOverdue ->
-                    notes += Note(Channel.Billing, "i:${invoice.id}", "Invoice overdue", "${invoice.number} · ${invoice.total.formatted}", "Account", "invoice", invoice.id)
+                    notes += Note(Channel.Billing, "i:${invoice.id}", tr(R.string.invoice_overdue), "${invoice.number} · ${invoice.total.formatted}", "Account", "invoice", invoice.id)
                 old.isEmpty() && invoice.isOpen ->
-                    notes += Note(Channel.Billing, "i:${invoice.id}", "New invoice", "${invoice.number} · ${invoice.total.formatted}$due", "Account", "invoice", invoice.id)
+                    notes += Note(Channel.Billing, "i:${invoice.id}", tr(R.string.new_invoice), "${invoice.number} · ${invoice.total.formatted}$due", "Account", "invoice", invoice.id)
             }
         }
         if (notes.isNotEmpty()) post(context, notes)
@@ -158,7 +160,7 @@ object AccountWatch {
         val manager = context.getSystemService(NotificationManager::class.java)
         Channel.entries.forEach { channel ->
             manager.createNotificationChannel(
-                NotificationChannel(channel.id, channel.title, NotificationManager.IMPORTANCE_DEFAULT).apply { description = channel.description },
+                NotificationChannel(channel.id, context.getString(channel.title), NotificationManager.IMPORTANCE_DEFAULT).apply { description = context.getString(channel.description) },
             )
         }
         val compat = NotificationManagerCompat.from(context)

@@ -2,15 +2,16 @@ package com.vaultscope.client.core
 
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import com.vaultscope.client.R
 
 sealed class ApiException(message: String) : Exception(message) {
-    class Offline : ApiException("You're offline. Check your connection and try again.")
-    class Unauthorized : ApiException("Your session has ended. Please sign in again.")
+    class Offline : ApiException(tr(R.string.you_re_offline_check_your_connection))
+    class Unauthorized : ApiException(tr(R.string.your_session_has_ended_please_sign))
     class Forbidden(message: String) : ApiException(message)
     class NotFound(message: String) : ApiException(message)
-    class RateLimited : ApiException("Too many requests. Please wait a moment and try again.")
+    class RateLimited : ApiException(tr(R.string.too_many_requests_please_wait_a))
     class Server(val status: Int, message: String) : ApiException(message)
-    class Decoding(detail: String) : ApiException("The server sent an unexpected response.") {
+    class Decoding(detail: String) : ApiException(tr(R.string.the_server_sent_an_unexpected_response)) {
         val detail: String = detail
     }
     class Transport(message: String) : ApiException(message)
@@ -26,9 +27,9 @@ sealed class ApiException(message: String) : Exception(message) {
 /** A message that can be shown to the user for any failure. */
 val Throwable.userMessage: String
     get() = when (this) {
-        is ApiException -> message ?: "Something went wrong."
-        is IOException -> "Can't reach VaultScope. Check your connection and try again."
-        else -> message?.takeIf { it.isNotBlank() } ?: "Something went wrong."
+        is ApiException -> message ?: tr(R.string.something_went_wrong)
+        is IOException -> tr(R.string.can_t_reach_vaultscope_check_your)
+        else -> message?.takeIf { it.isNotBlank() } ?: tr(R.string.something_went_wrong)
     }
 
 /** Rethrows coroutine cancellation so it is never reported as an error. */

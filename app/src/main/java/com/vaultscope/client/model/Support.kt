@@ -1,13 +1,15 @@
 package com.vaultscope.client.model
 
 import com.vaultscope.client.core.get
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.instant
 import com.vaultscope.client.core.jsonOf
 import com.vaultscope.client.core.list
 import com.vaultscope.client.core.str
 import kotlinx.serialization.json.JsonElement
 import java.time.Instant
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 data class Ticket(
     val id: String,
@@ -24,13 +26,7 @@ data class Ticket(
     val awaitsCustomer: Boolean get() = status == "waiting_customer"
 
     val statusTitle: String
-        get() = when (status) {
-            "open" -> "Open"
-            "in_progress" -> "In progress"
-            "waiting_customer" -> "Awaiting your reply"
-            "closed" -> "Closed"
-            else -> status.humanized
-        }
+        get() = status.displayText
 
     companion object {
         fun from(json: JsonElement?): Ticket? {
@@ -66,9 +62,9 @@ data class TicketMessage(
 
     val authorTitle: String
         get() = when {
-            isFromCustomer -> "You"
-            authorType == "system" -> "System"
-            else -> "VaultScope Support"
+            isFromCustomer -> tr(R.string.you)
+            authorType == "system" -> tr(R.string.system)
+            else -> tr(R.string.vaultscope_support)
         }
 
     companion object {
@@ -81,7 +77,7 @@ data class TicketMessage(
                 content = json["content"].str ?: "",
                 attachments = json["attachments"].list.mapNotNull { item ->
                     val url = item["url"].str ?: return@mapNotNull null
-                    TicketAttachment(url, item["filename"].str ?: "Attachment", item["content_type"].str ?: "")
+                    TicketAttachment(url, item["filename"].str ?: tr(R.string.attachment), item["content_type"].str ?: "")
                 },
                 createdAt = json["created_at"].instant() ?: Instant.now(),
             )

@@ -107,6 +107,8 @@ import com.vaultscope.client.ui.section
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** Loads the service for a sub-screen, showing progress or an error inside [title]'s frame until it's there. */
 @Composable
@@ -140,14 +142,14 @@ private class EnvRow(key: String, value: String) {
 }
 
 @Composable
-fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environment") { service ->
+fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, tr(R.string.environment)) { service ->
     val actions = rememberActions()
     val rows = remember(service.id) { mutableStateListOf<EnvRow>().apply { addAll(service.environment.map { EnvRow(it.first, it.second) }) } }
     var original by remember(service.id) { mutableStateOf(service.environment.toMap()) }
     val current = rows.filter { it.key.isNotBlank() }.associate { it.key.trim() to it.value.text.toString() }
 
     PaneScaffold(
-        title = "Environment",
+        title = tr(R.string.environment),
         actions = {
             if (actions.isBusy) {
                 CircularProgressIndicator(Modifier.padding(horizontal = 16.dp))
@@ -156,18 +158,18 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
                     enabled = current != original,
                     onClick = {
                         val values = current
-                        actions.run(success = "Saved. Restart the container to apply the changes.", onSuccess = { original = values }) {
+                        actions.run(success = tr(R.string.saved_restart_the_container_to_apply), onSuccess = { original = values }) {
                             Api.ocdUpdateEnvironment(service.id, values, service.ocdTemplateSlug, service.customComposeYaml)
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(tr(R.string.save)) }
             }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { rows.add(EnvRow("", "")) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Add variable") },
+                text = { Text(tr(R.string.add_variable)) },
             )
         },
     ) { padding ->
@@ -175,7 +177,7 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
             Modifier.padding(padding).imePadding().fillMaxSize(),
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
-            section(null, key = "env", footer = "Restart the container after saving for changes to take effect.") {
+            section(null, key = "env", footer = tr(R.string.restart_the_container_after_saving_for)) {
                 itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -186,7 +188,7 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
                             OutlinedTextField(
                                 value = row.key,
                                 onValueChange = { row.key = it },
-                                label = { Text("Name") },
+                                label = { Text(tr(R.string.name)) },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
@@ -195,17 +197,17 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
                             if (row.isSensitive) {
                                 OutlinedSecureTextField(
                                     state = row.value,
-                                    label = { Text("Value") },
+                                    label = { Text(tr(R.string.value)) },
                                     textObfuscationMode = if (row.revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
                                     trailingIcon = {
-                                        TextButton(onClick = { row.revealed = !row.revealed }) { Text(if (row.revealed) "Hide" else "Show") }
+                                        TextButton(onClick = { row.revealed = !row.revealed }) { Text(if (row.revealed) tr(R.string.hide) else tr(R.string.show)) }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             } else {
                                 OutlinedTextField(
                                     state = row.value,
-                                    label = { Text("Value") },
+                                    label = { Text(tr(R.string.value)) },
                                     lineLimits = TextFieldLineLimits.SingleLine,
                                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                                     modifier = Modifier.fillMaxWidth(),
@@ -213,7 +215,7 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
                             }
                         }
                         IconButton(onClick = { rows.removeAt(index) }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Remove ${row.key}")
+                            Icon(Icons.Outlined.Delete, contentDescription = tr(R.string.remove_x_2, row.key))
                         }
                     }
                 }
@@ -225,7 +227,7 @@ fun OcdEnvironmentScreen(serviceId: String) = WithService(serviceId, "Environmen
 // MARK: - Compose file
 
 @Composable
-fun OcdComposeScreen(serviceId: String) = WithService(serviceId, "Compose file") { service ->
+fun OcdComposeScreen(serviceId: String) = WithService(serviceId, tr(R.string.compose_file)) { service ->
     val actions = rememberActions()
     val loaded = rememberLoadable(service.id, "compose") {
         service.customComposeYaml ?: Api.ocdExport(service.id)["docker_compose_yml"].str.orEmpty()
@@ -240,7 +242,7 @@ fun OcdComposeScreen(serviceId: String) = WithService(serviceId, "Compose file")
     }
 
     PaneScaffold(
-        title = "Compose file",
+        title = tr(R.string.compose_file),
         actions = {
             if (actions.isBusy) {
                 CircularProgressIndicator(Modifier.padding(horizontal = 16.dp))
@@ -249,11 +251,11 @@ fun OcdComposeScreen(serviceId: String) = WithService(serviceId, "Compose file")
                     enabled = text != null && text != original,
                     onClick = {
                         val yaml = text.orEmpty()
-                        actions.run(success = "Compose file saved", onSuccess = { original = yaml }) {
+                        actions.run(success = tr(R.string.compose_file_saved), onSuccess = { original = yaml }) {
                             Api.ocdUpdateEnvironment(service.id, service.environment.toMap(), service.ocdTemplateSlug, yaml)
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(tr(R.string.save)) }
             }
         },
     ) { padding ->
@@ -286,19 +288,19 @@ fun OcdDatabasesScreen(serviceId: String) {
     LaunchedEffect(data) { Changes.ocd.collect { data.load() } }
 
     PaneScaffold(
-        title = "Databases",
+        title = tr(R.string.databases),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.push(Screen.AddDatabase(serviceId)) },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Add database") },
+                text = { Text(tr(R.string.add_database)) },
             )
         },
     ) { padding ->
         LoadableList(
             data, padding,
             isEmpty = { it.databases.isEmpty() },
-            empty = { EmptyState(Icons.Outlined.Storage, "No databases", "Create a database for this app.") },
+            empty = { EmptyState(Icons.Outlined.Storage, tr(R.string.no_databases), tr(R.string.create_a_database_for_this_app)) },
         ) { value ->
             section(null, key = "dbs") {
                 value.databases.forEach { db ->
@@ -306,8 +308,8 @@ fun OcdDatabasesScreen(serviceId: String) {
                         ListItem(
                             supportingContent = {
                                 Column {
-                                    Text("User ${db.username} · Remote ${db.remote.ifEmpty { "%" }}")
-                                    if (db.host.isNotEmpty()) Text("Host ${db.host}", style = MaterialTheme.typography.bodySmall)
+                                    Text(tr(R.string.user_x_remote_x, db.username, db.remote.ifEmpty { "%" }))
+                                    if (db.host.isNotEmpty()) Text(tr(R.string.host_x, db.host), style = MaterialTheme.typography.bodySmall)
                                 }
                             },
                             trailingContent = {
@@ -316,10 +318,10 @@ fun OcdDatabasesScreen(serviceId: String) {
                                 } else {
                                     RowMenu(
                                         listOf(
-                                            MenuEntry("Rotate password", Icons.Outlined.Key) {
+                                            MenuEntry(tr(R.string.rotate_password), Icons.Outlined.Key) {
                                                 actions.run(db.id, onSuccess = { rotated = db }) { Api.ocdResetDatabasePassword(serviceId, db.id) }
                                             },
-                                            MenuEntry("Delete", Icons.Outlined.Delete, destructive = true) { pendingDelete = db },
+                                            MenuEntry(tr(R.string.delete), Icons.Outlined.Delete, destructive = true) { pendingDelete = db },
                                         ),
                                     )
                                 }
@@ -334,19 +336,19 @@ fun OcdDatabasesScreen(serviceId: String) {
 
     pendingDelete?.let { db ->
         ConfirmDialog(
-            title = "Delete ${db.database}?",
-            text = "All data in this database is permanently deleted.",
-            confirmLabel = "Delete",
-            onConfirm = { actions.run(db.id, success = "Database deleted", onSuccess = { data.load() }) { Api.ocdDeleteDatabase(serviceId, db.id) } },
+            title = tr(R.string.delete_x, db.database),
+            text = tr(R.string.all_data_in_this_database_is),
+            confirmLabel = tr(R.string.delete),
+            onConfirm = { actions.run(db.id, success = tr(R.string.database_deleted), onSuccess = { data.load() }) { Api.ocdDeleteDatabase(serviceId, db.id) } },
             onDismiss = { pendingDelete = null },
         )
     }
     rotated?.let { db ->
         AlertDialog(
             onDismissRequest = { rotated = null },
-            title = { Text("Password rotated") },
-            text = { Text("The password for ${db.database} was changed. View the new password in the OCD Panel.") },
-            confirmButton = { TextButton(onClick = { rotated = null }) { Text("OK") } },
+            title = { Text(tr(R.string.password_rotated)) },
+            text = { Text(tr(R.string.the_password_for_x_was_changed, db.database)) },
+            confirmButton = { TextButton(onClick = { rotated = null }) { Text(tr(R.string.ok)) } },
         )
     }
 }
@@ -362,12 +364,12 @@ fun AddDatabaseScreen(serviceId: String) {
     val hostList = hosts.value.orEmpty()
 
     FormScaffold(
-        title = "New database",
-        confirmLabel = "Create",
+        title = tr(R.string.new_database),
+        confirmLabel = tr(R.string.create),
         canConfirm = name.isNotBlank(),
         busy = actions.isBusy,
         onConfirm = {
-            actions.run(success = "Database created", onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
+            actions.run(success = tr(R.string.database_created), onSuccess = { Changes.ocd.tryEmit(Unit); nav.back() }) {
                 Api.ocdCreateDatabase(serviceId, name.trim(), remote.trim().ifEmpty { "%" }, hostId ?: hostList.firstOrNull()?.id)
             }
         },
@@ -375,8 +377,8 @@ fun AddDatabaseScreen(serviceId: String) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Database name") },
-            supportingText = { Text("Letters, numbers and underscores, up to 48 characters.") },
+            label = { Text(tr(R.string.database_name)) },
+            supportingText = { Text(tr(R.string.letters_numbers_and_underscores_up_to)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
@@ -384,14 +386,14 @@ fun AddDatabaseScreen(serviceId: String) {
         OutlinedTextField(
             value = remote,
             onValueChange = { remote = it },
-            label = { Text("Allowed connections") },
-            supportingText = { Text("Use % to allow any host, or an IP address, CIDR range or hostname.") },
+            label = { Text(tr(R.string.allowed_connections)) },
+            supportingText = { Text(tr(R.string.use_to_allow_any_host_or)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )
         if (hostList.size > 1) {
-            Text("Database host", style = MaterialTheme.typography.titleSmall)
+            Text(tr(R.string.database_host), style = MaterialTheme.typography.titleSmall)
             hostList.forEach { host ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = (hostId ?: hostList.first().id) == host.id, onClick = { hostId = host.id })
@@ -426,17 +428,17 @@ fun OcdLogsScreen(serviceId: String) {
     }
 
     PaneScaffold(
-        title = "Logs",
+        title = tr(R.string.logs),
         actions = {
             val text = logs?.text.orEmpty()
             if (text.isNotEmpty()) {
-                IconButton(onClick = { share(text, "Logs") }) { Icon(Icons.Outlined.Share, contentDescription = "Share") }
+                IconButton(onClick = { share(text, tr(R.string.logs)) }) { Icon(Icons.Outlined.Share, contentDescription = tr(R.string.share)) }
             }
         },
         bottomBar = {
             if (logs?.isLive == false && logs?.text?.isNotEmpty() == true) {
                 Surface(tonalElevation = 2.dp) {
-                    Footnote("Sample output. Live logs aren't available for this container right now.", Modifier.padding(vertical = 6.dp))
+                    Footnote(tr(R.string.sample_output_live_logs_aren_t), Modifier.padding(vertical = 6.dp))
                 }
             }
         },
@@ -445,7 +447,7 @@ fun OcdLogsScreen(serviceId: String) {
         val failure = error
         when {
             current != null && current.text.isEmpty() -> EmptyState(
-                Icons.AutoMirrored.Outlined.Notes, "No output yet", "The container hasn't written any logs.", Modifier.padding(padding),
+                Icons.AutoMirrored.Outlined.Notes, tr(R.string.no_output_yet), tr(R.string.the_container_hasn_t_written_any), Modifier.padding(padding),
             )
             current != null -> {
                 val vertical = rememberScrollState()
@@ -473,16 +475,16 @@ fun OcdUpdatesScreen(serviceId: String) {
     val actions = rememberActions()
     var confirm by remember { mutableStateOf(false) }
 
-    PaneScaffold("Version and updates") { padding ->
+    PaneScaffold(tr(R.string.version_and_updates)) { padding ->
         LoadableList(version, padding) { info ->
             section(null, key = "version") {
-                item { ValueRow("Installed", info.deployed ?: "Unknown") }
-                item { ValueRow("Latest", info.latest ?: "Unknown") }
+                item { ValueRow(tr(R.string.installed), info.deployed ?: tr(R.string.unknown)) }
+                item { ValueRow(tr(R.string.latest), info.latest ?: tr(R.string.unknown)) }
                 info.note?.let { note -> item { Footnote(note) } }
             }
             if (info.updateAvailable) {
-                section(null, key = "update", footer = "Updating restarts the app and can cause downtime or data loss. Make a backup first.") {
-                    item { ActionRow("Update now", Icons.Outlined.SystemUpdate, busy = actions.isBusy) { confirm = true } }
+                section(null, key = "update", footer = tr(R.string.updating_restarts_the_app_and_can)) {
+                    item { ActionRow(tr(R.string.update_now), Icons.Outlined.SystemUpdate, busy = actions.isBusy) { confirm = true } }
                 }
             } else {
                 section(null, key = "current") {
@@ -490,7 +492,7 @@ fun OcdUpdatesScreen(serviceId: String) {
                         ListItem(
                             leadingContent = { Icon(Icons.Outlined.CheckCircle, contentDescription = null) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        ) { Text("You're up to date") }
+                        ) { Text(tr(R.string.you_re_up_to_date)) }
                     }
                 }
             }
@@ -499,10 +501,10 @@ fun OcdUpdatesScreen(serviceId: String) {
 
     if (confirm) {
         ConfirmDialog(
-            title = "Update this app?",
-            text = "The app restarts during the update. Downtime and, rarely, data loss are possible.",
-            confirmLabel = "I have a backup, update",
-            onConfirm = { actions.run(success = "Update started", onSuccess = { version.load() }) { Api.ocdUpdate(serviceId) } },
+            title = tr(R.string.update_this_app),
+            text = tr(R.string.the_app_restarts_during_the_update),
+            confirmLabel = tr(R.string.i_have_a_backup_update),
+            onConfirm = { actions.run(success = tr(R.string.update_started), onSuccess = { version.load() }) { Api.ocdUpdate(serviceId) } },
             onDismiss = { confirm = false },
         )
     }
@@ -511,30 +513,30 @@ fun OcdUpdatesScreen(serviceId: String) {
 // MARK: - Group
 
 @Composable
-fun OcdGroupPickerScreen(serviceId: String) = WithService(serviceId, "Group") { service ->
+fun OcdGroupPickerScreen(serviceId: String) = WithService(serviceId, tr(R.string.group)) { service ->
     val groups = rememberLoadable { Api.ocdGroups() }
     val actions = rememberActions()
     var selection by remember(service.id) { mutableStateOf(service.ocdGroupId) }
 
     fun assign(id: String?) {
         if (id == selection) return
-        actions.run(id ?: "none", success = "Group updated", onSuccess = {
+        actions.run(id ?: "none", success = tr(R.string.group_updated), onSuccess = {
             selection = id
             Changes.ocd.tryEmit(Unit)
         }) { Api.ocdAssignGroup(service.id, id) }
     }
 
-    PaneScaffold("Group") { padding ->
+    PaneScaffold(tr(R.string.group)) { padding ->
         LoadableList(groups, padding) { list ->
-            section(null, key = "groups", footer = "Apps in the same group share a private network and can talk to each other.") {
+            section(null, key = "groups", footer = tr(R.string.apps_in_the_same_group_share)) {
                 item(key = "none") {
-                    GroupChoice("No group", null, selected = selection == null, busy = actions.busy == "none") { assign(null) }
+                    GroupChoice(tr(R.string.no_group), null, selected = selection == null, busy = actions.busy == "none") { assign(null) }
                 }
                 list.forEach { group ->
                     item(key = group.id) {
                         GroupChoice(
                             group.name,
-                            group.targetNodeName?.let { "Runs on $it" },
+                            group.targetNodeName?.let { tr(R.string.runs_on_x, it) },
                             selected = selection == group.id,
                             busy = actions.busy == group.id,
                         ) { assign(group.id) }
@@ -553,7 +555,7 @@ private fun GroupChoice(title: String, subtitle: String?, selected: Boolean, bus
         trailingContent = {
             when {
                 busy -> CircularProgressIndicator(Modifier.padding(4.dp))
-                selected -> Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                selected -> Icon(Icons.Outlined.Check, contentDescription = tr(R.string.selected), tint = MaterialTheme.colorScheme.primary)
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -568,39 +570,38 @@ fun OcdExportScreen(serviceId: String) {
     val actions = rememberActions()
     var bundle by remember { mutableStateOf<JsonElement?>(null) }
 
-    PaneScaffold("Export") { padding ->
+    PaneScaffold(tr(R.string.export)) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 FormNote(
-                    "Generate a portable Docker Compose bundle for this app. Nothing is moved or copied: " +
-                        "share the bundle and run its restore script on your own server.",
+                    tr(R.string.generate_a_portable_docker_compose_bundle),
                 )
                 Button(
                     enabled = !actions.isBusy,
-                    onClick = { actions.run { bundle = Api.ocdPortableBundle(serviceId) ?: error("The server returned no bundle.") } },
+                    onClick = { actions.run { bundle = Api.ocdPortableBundle(serviceId) ?: error(tr(R.string.the_server_returned_no_bundle)) } },
                 ) {
                     if (actions.isBusy) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Outlined.Inventory2, contentDescription = null)
                     }
-                    Text(if (bundle == null) "Generate bundle" else "Regenerate bundle", Modifier.padding(start = 8.dp))
+                    Text(if (bundle == null) tr(R.string.generate_bundle) else tr(R.string.regenerate_bundle), Modifier.padding(start = 8.dp))
                 }
 
                 bundle?.let { value ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { share(value.pretty, "Export bundle") }) {
+                        TextButton(onClick = { share(value.pretty, tr(R.string.export_bundle)) }) {
                             Icon(Icons.Outlined.Share, contentDescription = null)
-                            Text("Share bundle", Modifier.padding(start = 8.dp))
+                            Text(tr(R.string.share_bundle), Modifier.padding(start = 8.dp))
                         }
                         value["docker_compose_yml"].str?.let { compose ->
-                            TextButton(onClick = { share(compose, "docker-compose.yml") }) { Text("Share compose file") }
+                            TextButton(onClick = { share(compose, "docker-compose.yml") }) { Text(tr(R.string.share_compose_file)) }
                         }
                     }
-                    FormNote("The bundle can contain environment values and secrets. Share it only with places you trust.")
+                    FormNote(tr(R.string.the_bundle_can_contain_environment_values))
                     value["docker_compose_yml"].str?.let { compose ->
                         Surface(tonalElevation = 1.dp, shape = MaterialTheme.shapes.medium) {
                             SelectionContainer {

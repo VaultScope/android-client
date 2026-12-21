@@ -23,6 +23,7 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.vaultscope.client.R
 
 /**
  * The VAMOS REST client.
@@ -169,7 +170,7 @@ object Api {
         } catch (e: ConnectException) {
             throw ApiException.Offline()
         } catch (e: IOException) {
-            throw ApiException.Transport(e.message ?: "Network error.")
+            throw ApiException.Transport(e.message ?: tr(R.string.network_error))
         }
 
         response.use { r ->
@@ -181,18 +182,18 @@ object Api {
                         onUnauthorized?.invoke()
                         throw ApiException.Unauthorized()
                     }
-                    throw ApiException.Server(401, message(bytes) ?: "Invalid email or password.")
+                    throw ApiException.Server(401, message(bytes) ?: tr(R.string.invalid_email_or_password))
                 }
                 403 -> {
                     if (needsCsrf && allowCsrfRefresh) {
                         csrfToken = null
                         return attemptOnce(method, path, query, body, authenticated, allowCsrfRefresh = false)
                     }
-                    throw ApiException.Forbidden(message(bytes) ?: "You don't have permission to do that.")
+                    throw ApiException.Forbidden(message(bytes) ?: tr(R.string.you_don_t_have_permission_to))
                 }
-                404 -> throw ApiException.NotFound(message(bytes) ?: "Not found.")
+                404 -> throw ApiException.NotFound(message(bytes) ?: tr(R.string.not_found))
                 429 -> throw ApiException.RateLimited()
-                else -> throw ApiException.Server(r.code, message(bytes) ?: "Something went wrong (${r.code}).")
+                else -> throw ApiException.Server(r.code, message(bytes) ?: tr(R.string.something_went_wrong_x, r.code))
             }
         }
     }

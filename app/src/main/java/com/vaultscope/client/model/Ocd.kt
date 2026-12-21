@@ -2,13 +2,15 @@ package com.vaultscope.client.model
 
 import com.vaultscope.client.core.bool
 import com.vaultscope.client.core.get
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.instant
 import com.vaultscope.client.core.int
 import com.vaultscope.client.core.list
 import com.vaultscope.client.core.str
 import kotlinx.serialization.json.JsonElement
 import java.time.Instant
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 // OCD (apps and game servers on the Pelican engine). These endpoints return loose JSON,
 // so each type tolerates missing fields.
@@ -26,7 +28,7 @@ data class OcdGroup(
             val id = json["id"].str ?: return null
             return OcdGroup(
                 id = id,
-                name = json["name"].str ?: "Group",
+                name = json["name"].str ?: tr(R.string.group),
                 description = json["description"].str ?: "",
                 targetNodeId = json["target_node_id"].str,
                 targetNodeName = json["target_node_name"].str,
@@ -53,7 +55,7 @@ data class OcdNode(
             val id = json["id"].str ?: return null
             return OcdNode(
                 id = id,
-                name = json["name"].str ?: "Node",
+                name = json["name"].str ?: tr(R.string.node),
                 hostIp = json["host_ip"].str ?: "",
                 sshPort = json["ssh_port"].int ?: 22,
                 sshUser = json["ssh_user"].str ?: "",
@@ -128,7 +130,7 @@ data class OcdDatabases(val databases: List<OcdDatabase>, val hosts: List<Databa
             databases = json["databases"].list.mapNotNull(OcdDatabase::from),
             hosts = json["hosts"].list.mapNotNull { item ->
                 val id = item["id"].int ?: return@mapNotNull null
-                DatabaseHost(id, item["name"].str ?: "Host $id")
+                DatabaseHost(id, item["name"].str ?: tr(R.string.host_x, id))
             },
         )
     }
@@ -143,7 +145,7 @@ data class OcdRuntime(
 ) {
     val isRunning: Boolean get() = state in setOf("running", "active")
     val isOffline: Boolean get() = state in setOf("offline", "stopped")
-    val stateTitle: String get() = state?.humanized ?: "Unknown"
+    val stateTitle: String get() = state?.displayText ?: tr(R.string.unknown)
 
     companion object {
         fun from(json: JsonElement?): OcdRuntime {

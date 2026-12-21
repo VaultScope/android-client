@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 /** A form page: fields in a scrolling column, the confirm action in the top bar. */
 @Composable
@@ -81,7 +83,7 @@ data class MenuEntry(
 
 /** The overflow menu of a list row. */
 @Composable
-fun RowMenu(entries: List<MenuEntry>, description: String = "More actions") {
+fun RowMenu(entries: List<MenuEntry>, description: String = tr(R.string.more_actions)) {
     if (entries.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Box {

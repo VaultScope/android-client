@@ -9,11 +9,18 @@ import com.vaultscope.client.core.Api
 import com.vaultscope.client.core.SessionStore
 
 class VaultScopeApplication : Application(), SingletonImageLoader.Factory {
+    companion object {
+        /** For string resources outside composition, see `core/Strings.kt`. */
+        lateinit var instance: VaultScopeApplication
+            private set
+    }
+
     lateinit var sessionStore: SessionStore
         private set
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         sessionStore = SessionStore(this)
     }
 

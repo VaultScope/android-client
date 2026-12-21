@@ -12,6 +12,21 @@ settings. Ordering and payments stay on vaultscope.de.
   15 minutes and posts local notifications. They cover support replies, services that become ready, are
   suspended or end, and new or overdue invoices. The job can be turned off in App settings.
 - Optional screen lock (biometrics or device credential) under App settings.
+- English and German. The app follows the device language or the per-app language in Android settings
+  (Android 13+). German uses the formal "Sie", like vaultscope.de/de, and website links open the German
+  pages.
+
+## Languages
+
+- Every UI string is a resource: `res/values/strings.xml` (English) and `res/values-de/strings.xml`
+  (German). Add a new string to both files; lint reports missing translations.
+- Code reads them with `tr(R.string.name, args…)` from `core/Strings.kt`. It works outside composition
+  too, in `LazyListScope` builders, controllers and the notification worker. Don't put `tr()` in an
+  enum constructor or another value that is computed once: keep the resource id and resolve it in a getter,
+  as `ServiceKind`, `PowerAction` and the tabs do, so a language change shows up at once.
+- Status, category and activity values from the API are translated in `String.displayText`
+  (`core/Format.kt`). Unknown values fall back to a readable form of the raw value.
+- Server messages (for example a validation error) are shown as the API sends them.
 
 ## Build
 

@@ -57,6 +57,11 @@ android {
         buildConfig = true
     }
 
+    // English and German only, so libraries don't mix other languages into the app.
+    androidResources {
+        localeFilters += listOf("en", "de")
+    }
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }

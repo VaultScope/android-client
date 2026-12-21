@@ -32,7 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.vaultscope.client.core.humanized
+import com.vaultscope.client.core.displayText
 import com.vaultscope.client.core.shortDate
 import com.vaultscope.client.model.PowerAction
 import com.vaultscope.client.model.Product
@@ -46,6 +46,8 @@ import com.vaultscope.client.ui.TextInputDialog
 import com.vaultscope.client.ui.Tone
 import com.vaultscope.client.ui.ValueRow
 import com.vaultscope.client.ui.section
+import com.vaultscope.client.R
+import com.vaultscope.client.core.tr
 
 val Service.tone: Tone
     get() = when {
@@ -58,30 +60,30 @@ val Service.tone: Tone
 
 /** The common facts about a service. */
 fun LazyListScope.serviceInfoSection(service: Service, product: Product?) {
-    section("Details") {
-        item { LabeledRow("Status") { StatusLabel(service.statusTitle, service.tone) } }
-        if (product != null) item { ValueRow("Plan", product.name) }
-        if (service.ip.isNotEmpty()) item { ValueRow("IP address", service.ip, monospace = true) }
-        if (service.hostname.isNotEmpty()) item { ValueRow("Hostname", service.hostname, monospace = true) }
-        if (service.price.isPositive) item { ValueRow("Price", service.price.formatted) }
-        service.nextDue?.let { due -> item { ValueRow(if (service.cancelAtPeriodEnd) "Ends" else "Next renewal", due.shortDate) } }
-        if (service.isTrial) service.trialEndsAt?.let { ends -> item { ValueRow("Trial ends", ends.shortDate) } }
-        if (service.orderState.isNotEmpty() && service.orderState != "active") item { ValueRow("Order", service.orderState.humanized) }
+    section(tr(R.string.details)) {
+        item { LabeledRow(tr(R.string.status)) { StatusLabel(service.statusTitle, service.tone) } }
+        if (product != null) item { ValueRow(tr(R.string.plan), product.name) }
+        if (service.ip.isNotEmpty()) item { ValueRow(tr(R.string.ip_address), service.ip, monospace = true) }
+        if (service.hostname.isNotEmpty()) item { ValueRow(tr(R.string.hostname), service.hostname, monospace = true) }
+        if (service.price.isPositive) item { ValueRow(tr(R.string.price), service.price.formatted) }
+        service.nextDue?.let { due -> item { ValueRow(if (service.cancelAtPeriodEnd) tr(R.string.ends) else tr(R.string.next_renewal), due.shortDate) } }
+        if (service.isTrial) service.trialEndsAt?.let { ends -> item { ValueRow(tr(R.string.trial_ends), ends.shortDate) } }
+        if (service.orderState.isNotEmpty() && service.orderState != "active") item { ValueRow(tr(R.string.order), service.orderState.displayText) }
         service.orderStateNote?.let { note -> item { Footnote(note) } }
-        service.createdAt?.let { created -> item { ValueRow("Created", created.shortDate) } }
+        service.createdAt?.let { created -> item { ValueRow(tr(R.string.created), created.shortDate) } }
     }
 }
 
 fun LazyListScope.specificationsSection(rows: List<Pair<String, String>>) {
     if (rows.isEmpty()) return
-    section("Specifications") {
+    section(tr(R.string.specifications)) {
         rows.forEach { (label, value) -> item(key = "spec:$label") { ValueRow(label, value) } }
     }
 }
 
 /** Start, restart, stop and force stop. Stopping actions ask first. */
 fun LazyListScope.powerSection(canStart: Boolean, canStop: Boolean, busy: PowerAction?, onAction: (PowerAction) -> Unit) {
-    section("Power") {
+    section(tr(R.string.power)) {
         item { PowerButtons(canStart, canStop, busy, onAction) }
     }
 }
@@ -128,11 +130,11 @@ fun PowerButtons(canStart: Boolean, canStop: Boolean, busy: PowerAction?, onActi
 
     pending?.let { action ->
         ConfirmDialog(
-            title = if (action == PowerAction.Kill) "Force stop?" else "Stop?",
+            title = if (action == PowerAction.Kill) tr(R.string.force_stop) else tr(R.string.stop),
             text = if (action == PowerAction.Kill) {
-                "This cuts power immediately and can cause data loss."
+                tr(R.string.this_cuts_power_immediately_and_can)
             } else {
-                "The service shuts down gracefully and stays stopped until you start it again."
+                tr(R.string.the_service_shuts_down_gracefully_and)
             },
             confirmLabel = action.title,
             onConfirm = { onAction(action) },
@@ -145,12 +147,12 @@ fun PowerButtons(canStart: Boolean, canStop: Boolean, busy: PowerAction?, onActi
 fun LazyListScope.lifecycleSection(controller: ServiceController) {
     val service = controller.service
     val footer = if (service.isEnding) {
-        service.nextDue?.let { "This service is cancelled and ends on ${it.shortDate}. You can keep it until then." }
-            ?: "This service is cancelled and ends at the end of the billing period."
+        service.nextDue?.let { tr(R.string.this_service_is_cancelled_and_ends, it.shortDate) }
+            ?: tr(R.string.this_service_is_cancelled_and_ends_2)
     } else {
         null
     }
-    section("Manage", key = "lifecycle", footer = footer) {
+    section(tr(R.string.manage), key = "lifecycle", footer = footer) {
         item { LifecycleRows(controller) }
     }
 }
@@ -162,17 +164,17 @@ private fun LifecycleRows(controller: ServiceController) {
     var showCancel by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
 
-    ActionRow("Rename", Icons.Outlined.Edit, enabled = !controller.isWorking) { showRename = true }
+    ActionRow(tr(R.string.rename), Icons.Outlined.Edit, enabled = !controller.isWorking) { showRename = true }
     when {
-        service.isEnding -> ActionRow("Keep this service", Icons.AutoMirrored.Outlined.Undo, enabled = !controller.isWorking) { controller.uncancel() }
-        !service.isTerminated -> ActionRow("Cancel service…", Icons.Outlined.EventBusy, destructive = true, enabled = !controller.isWorking) { showCancel = true }
+        service.isEnding -> ActionRow(tr(R.string.keep_this_service), Icons.AutoMirrored.Outlined.Undo, enabled = !controller.isWorking) { controller.uncancel() }
+        !service.isTerminated -> ActionRow(tr(R.string.cancel_service), Icons.Outlined.EventBusy, destructive = true, enabled = !controller.isWorking) { showCancel = true }
     }
-    ActionRow("Delete service…", Icons.Outlined.Delete, destructive = true, enabled = !controller.isWorking) { showDelete = true }
+    ActionRow(tr(R.string.delete_service), Icons.Outlined.Delete, destructive = true, enabled = !controller.isWorking) { showDelete = true }
 
     if (showRename) {
         TextInputDialog(
-            title = "Rename service",
-            label = "Name",
+            title = tr(R.string.rename_service),
+            label = tr(R.string.name),
             initial = service.name,
             onConfirm = controller::rename,
             onDismiss = { showRename = false },
@@ -181,22 +183,22 @@ private fun LifecycleRows(controller: ServiceController) {
     if (showCancel) {
         AlertDialog(
             onDismissRequest = { showCancel = false },
-            title = { Text("Cancel service") },
-            text = { Text("Cancelling at the end of the period keeps the service running until it's due. Cancelling immediately ends it now.") },
+            title = { Text(tr(R.string.cancel_service_2)) },
+            text = { Text(tr(R.string.cancelling_at_the_end_of_the)) },
             confirmButton = {
-                TextButton(onClick = { showCancel = false; controller.cancel(immediately = false) }) { Text("At end of period") }
+                TextButton(onClick = { showCancel = false; controller.cancel(immediately = false) }) { Text(tr(R.string.at_end_of_period)) }
                 TextButton(onClick = { showCancel = false; controller.cancel(immediately = true) }) {
-                    Text("Immediately", color = MaterialTheme.colorScheme.error)
+                    Text(tr(R.string.immediately), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { showCancel = false }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { showCancel = false }) { Text(tr(R.string.keep)) } },
         )
     }
     if (showDelete) {
         ConfirmDialog(
-            title = "Delete ${service.displayName}?",
-            text = "The service and its data are permanently deleted. This can't be undone.",
-            confirmLabel = "Delete",
+            title = tr(R.string.delete_x, service.displayName),
+            text = tr(R.string.the_service_and_its_data_are),
+            confirmLabel = tr(R.string.delete),
             onConfirm = controller::delete,
             onDismiss = { showDelete = false },
         )
